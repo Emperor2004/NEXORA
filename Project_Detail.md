@@ -406,8 +406,11 @@ validation, fixture checks, and frontend builds are available through
 `scripts/quality/run-all-tests.ps1` and the focused scripts documented in
 `scripts/README.md`. Fixture tests are offline and do not prove live source
 coverage, current vacancy accuracy, provider availability, production security,
-or load capacity. Model evaluation cases are inputs for measuring behavior,
-not proof that all real-world cases are handled.
+or load capacity. Phase 0 now includes a deterministic replay evaluator for
+human-labeled cases and an explicit opt-in snapshot capture tool. The evaluation
+baseline remains **unestablished** until the required 60-case stratified gold
+set has been labeled by a human; synthetic fixture consistency is not an
+accuracy measure. See `docs/eval-baseline.md`.
 
 ## 10. Security, privacy, and operating limits
 

@@ -26,7 +26,7 @@ APPLICATION_TRANSITIONS = {
     "withdrawn": set(),
 }
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MIGRATIONS = {
     1: (
         """CREATE TABLE IF NOT EXISTS opportunities (
@@ -146,15 +146,42 @@ class LocalOpportunityStore:
                     f"Database schema version {version} is newer than supported "
                     f"version {SCHEMA_VERSION}. Upgrade NEXORA before opening this database."
                 )
+            connection.execute("""CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                migration_name TEXT NOT NULL,
+                checksum TEXT NOT NULL,
+                recorded_at TEXT NOT NULL
+            )""")
+            for legacy_version in range(1, version + 1):
+                connection.execute(
+                    "INSERT OR IGNORE INTO schema_migrations VALUES (?, ?, ?, ?)",
+                    (legacy_version, f"legacy_v{legacy_version}", "legacy-existing",
+                     datetime.now(timezone.utc).isoformat()),
+                )
             while version < SCHEMA_VERSION:
                 next_version = version + 1
-                migration = MIGRATIONS.get(next_version)
+                if next_version == 3:
+                    migration_path = Path(__file__).with_name("migrations") / "003_eval_runs.sql"
+                    migration_sql = migration_path.read_text(encoding="utf-8")
+                    migration = tuple(statement.strip() for statement in migration_sql.split(";")
+                                      if statement.strip())
+                    migration_name = migration_path.name
+                    checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                else:
+                    migration = MIGRATIONS.get(next_version)
+                    migration_name = f"inline_v{next_version}"
+                    checksum = hashlib.sha256(";\n".join(migration or ()).encode("utf-8")).hexdigest()
                 if migration is None:
                     raise RuntimeError(
                         f"No database migration is registered for version {next_version}."
                     )
                 for statement in migration:
                     connection.execute(statement)
+                connection.execute(
+                    "INSERT INTO schema_migrations VALUES (?, ?, ?, ?)",
+                    (next_version, migration_name, checksum,
+                     datetime.now(timezone.utc).isoformat()),
+                )
                 connection.execute(f"PRAGMA user_version = {next_version}")
                 version = next_version
 
@@ -566,3 +593,15 @@ class LocalOpportunityStore:
             and normalize_url(row["application_url"]) == normalized_url
             for row in rows
         )
+
+    def save_eval_run(self, metrics, *, config=None, git_sha="", run_id=None, timestamp=None):
+        """Persist one replay report without modifying existing application data."""
+        run_id = run_id or uuid4().hex
+        timestamp = timestamp or _now()
+        with self._connect() as connection:
+            connection.execute(
+                "INSERT INTO eval_runs (id, ts, git_sha, config_json, metrics_json) VALUES (?, ?, ?, ?, ?)",
+                (run_id, timestamp, git_sha, _json(config or {}), _json(metrics)),
+            )
+        return {"id": run_id, "ts": timestamp, "git_sha": git_sha,
+                "config": config or {}, "metrics": metrics}

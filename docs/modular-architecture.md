@@ -29,6 +29,13 @@ modules with explicit inputs and outputs.
 - `application_submission_service.py` enforces approval, duplicate checks,
   portal policy, controlled recovery, and confirmation evidence before setting the
   submitted state.
+- `evaluation_metrics.py` computes deterministic field, evidence, resolution,
+  deduplication, eligibility, and risk metrics from human-labeled replay cases.
+  The standalone runner lives in `backend/scripts/run_eval.py`; it consumes
+  recorded predictions and makes no LLM calls.
+- Evaluation runs are stored by an additive version 3 SQLite migration in
+  `eval_runs`. This table stores report/configuration JSON and does not rewrite
+  existing opportunity or application records.
 - `portal_adapter_registry.py` defines provider-independent official API and
   browser adapter boundaries. Browser-specific code stays in
   `services/browser_adapters/`; adapters are not enabled by default.

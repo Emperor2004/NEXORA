@@ -295,6 +295,12 @@ accuracy, load, or full browser/API end-to-end tests.
 Individual commands and their scope are documented in
 [scripts/README.md](scripts/README.md).
 
+The Phase 0 evaluation harness replays recorded predictions against
+maintainer-labeled gold cases using `scripts/quality/run-eval.ps1`. The baseline
+is not established until at least 60 human-labeled cases cover the required
+source types; see [docs/eval-baseline.md](docs/eval-baseline.md). Synthetic
+evidence fixtures are consistency checks, not accuracy labels.
+
 ## Data and Git hygiene
 
 - Keep `.env`, API keys, bearer tokens, local databases, model weights, and

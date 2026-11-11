@@ -37,6 +37,7 @@ frontend/test-results/
 /data/discovery_runs/
 /data/cache/
 /data/exports/
+/data/eval/
 /backend/data/*.sqlite
 /backend/data/*.sqlite3
 /backend/data/*.sqlite3-shm

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NEXORA labeled evaluation case",
+  "type": "object",
+  "required": ["case_id", "source_url", "snapshot_path", "snapshot_sha256", "fetched_at", "expected", "prediction", "candidate_profile", "is_open_label", "is_open_prediction", "risk_label", "risk_prediction", "resolved_label", "resolved_prediction", "duplicate_label", "duplicate_prediction", "eligibility_label", "eligibility_prediction", "llm_calls", "source_type", "notes"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "source_url": {"type": "string", "format": "uri"},
+    "snapshot_path": {"type": "string", "minLength": 1},
+    "snapshot_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "fetched_at": {"type": "string", "format": "date-time"},
+    "source_type": {"enum": ["ats", "university", "government", "employer_site", "job_board_pdf"]},
+    "expected": {
+      "type": "object",
+      "required": ["title", "employer", "location", "remote_policy", "stipend", "duration", "deadline", "requirements", "apply_url"],
+      "properties": {
+        "title": {"type": ["string", "null"]}, "employer": {"type": ["string", "null"]},
+        "location": {"type": ["string", "null"]}, "remote_policy": {"type": ["string", "null"]},
+        "stipend": {"type": ["string", "null"]}, "duration": {"type": ["string", "null"]},
+        "deadline": {"type": ["string", "null"]}, "requirements": {"type": ["array", "null"], "items": {"type": "string"}},
+        "apply_url": {"type": ["string", "null"]}
+      }, "additionalProperties": true
+    },
+    "prediction": {"type": "object"},
+    "candidate_profile": {"type": "object", "description": "Synthetic profile only; do not include real personal data."},
+    "llm_calls": {"type": "integer", "minimum": 0},
+    "input_tokens": {"type": "integer", "minimum": 0},
+    "output_tokens": {"type": "integer", "minimum": 0},
+    "evidence": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+    "snapshot_text": {"type": "string"},
+    "is_open_label": {"type": ["boolean", "null"]},
+    "is_open_prediction": {"type": ["boolean", "null"]},
+    "risk_label": {"enum": ["legit", "suspicious", "scam", "unknown"]},
+    "risk_prediction": {"enum": ["legit", "suspicious", "scam", "unknown"]},
+    "resolved_label": {"type": "boolean"}, "resolved_prediction": {"type": "boolean"},
+    "duplicate_label": {"type": "boolean"}, "duplicate_prediction": {"type": "boolean"},
+    "eligibility_label": {"enum": ["eligible", "ineligible", "needs_review"]},
+    "eligibility_prediction": {"enum": ["eligible", "ineligible", "needs_review"]},
+    "notes": {"type": "string"}
+  },
+  "additionalProperties": false
+}

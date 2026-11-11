@@ -43,3 +43,22 @@ TestClient scenario that currently stalls on Windows. `quality/run-frontend-test
 builds and runs frontend unit tests. Temporary files and npm cache go to
 ignored `data/cache/` on the project drive. `quality/run-all-tests.ps1` runs
 both suites plus model metadata and fixture-integrity checks.
+
+## Evaluation replay and snapshots
+
+`quality/run-eval.ps1` replays maintainer-labeled `*.case.json` cases in
+`models/evaluations/gold/` using their recorded predictions; it does not call an
+LLM. It writes JSON and Markdown reports under ignored `data/eval/` and records
+the run in the additive SQLite `eval_runs` table. A result is marked eligible
+for a baseline only with at least 60 cases spanning ATS, university,
+government, employer-site, and job-board/PDF sources. The report measures that
+labeled set, not all live vacancies.
+
+`backend/scripts/snapshot_page.py` is a separate, opt-in live-network tool. It
+requires `--allow-network` and `--source-permission-reviewed`, accepts only
+HTTPS public destinations, saves a bounded HTML/PDF snapshot and hash, and
+strips common tracking parameters from recorded URLs. Review source terms,
+permissions, and captured output; live
+retrieval behavior remains `UNVERIFIED` until reviewed. Snapshot capture does
+not label a case or establish ground truth. See `docs/eval-baseline.md` and
+`models/evaluations/gold/case.schema.json`.
