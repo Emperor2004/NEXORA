@@ -9,14 +9,19 @@ from app.services.source_adapters import build_source_queries
 MAX_SEARCH_QUERIES = 15
 
 
-def plan_discovery(user_request, workflow_id, parent_task_id=None):
+def plan_discovery(user_request, workflow_id, parent_task_id=None,
+                   allow_cloud_processing=False):
     profile = get_agent_profile("discovery_planner")
     task = create_agent_task(
         "discovery_planner",
         workflow_id,
-        {"user_request": user_request},
+        {
+            "user_request": user_request,
+            "allow_cloud_processing": allow_cloud_processing,
+        },
         parent_task_id=parent_task_id,
         privacy_classification="user_provided",
+        allow_cloud_processing=allow_cloud_processing,
     )
     result = run_agent_task(
         task,
@@ -25,6 +30,7 @@ def plan_discovery(user_request, workflow_id, parent_task_id=None):
             timeout_seconds=profile.timeout_seconds,
             max_output_tokens=profile.max_output_tokens,
             allowed_providers=profile.allowed_providers,
+            allow_cloud_processing=payload.get("allow_cloud_processing", False),
         ),
     )
     if result.status != "succeeded":

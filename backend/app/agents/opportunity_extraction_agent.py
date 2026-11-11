@@ -502,6 +502,7 @@ Use the source heading or PDF page reference in source_location.
         timeout_seconds=timeout_seconds or profile.timeout_seconds,
         max_output_tokens=max_output_tokens or profile.max_output_tokens,
         allowed_providers=allowed_providers or profile.allowed_providers,
+        privacy_classification="public_source_content",
     )
 
     metadata_evidence = []

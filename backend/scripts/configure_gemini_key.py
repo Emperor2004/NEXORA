@@ -10,9 +10,9 @@ if not key:
 
 updates = {
     "GEMINI_API_KEY": key,
-    "GEMINI_MODEL": "gemini-2.5-flash",
-    "LLM_PRIMARY_PROVIDER": "ollama",
-    "LLM_FALLBACK_PROVIDER": "gemini",
+    "GEMINI_MODEL": "gemini-3.8-flash",
+    "LLM_PRIMARY_PROVIDER": "gemini",
+    "LLM_FALLBACK_PROVIDER": "ollama",
     "OLLAMA_MODEL": "qwen2.5:3b",
 }
 

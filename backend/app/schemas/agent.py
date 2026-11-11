@@ -30,6 +30,7 @@ class AgentTaskEnvelope(BaseModel):
     deadline: datetime
     retry_count: int = Field(default=0, ge=0, le=5)
     privacy_classification: PrivacyClassification = "public"
+    allow_cloud_processing: bool = False
     requested_output_schema: str = Field(min_length=1, max_length=200)
     input_payload: dict[str, Any] = Field(default_factory=dict, exclude=True)
 
@@ -85,6 +86,7 @@ class AgentProfile(BaseModel):
 
 class DiscoveryPlannerInput(BaseModel):
     user_request: str = Field(min_length=10, max_length=3000)
+    allow_cloud_processing: bool = False
 
 
 class OpportunityExtractorInput(BaseModel):
@@ -99,3 +101,4 @@ class WorkflowSupervisorInput(BaseModel):
     user_request: str = Field(min_length=10, max_length=3000)
     candidate_profile: CandidateProfile | None = None
     max_results: int = Field(default=5, ge=1, le=10)
+    allow_cloud_processing: bool = False

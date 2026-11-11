@@ -178,10 +178,19 @@ def test_end_to_end_workflow_and_local_tracking():
             "hard_constraints": [], "preferences": [], "keywords": [],
             "exclusions": [], "reasoning": "fixture plan",
         }
+        planner_run = {
+            "workflow_id": "test-workflow",
+            "task_id": "test-planner-task",
+            "agent_name": "discovery_planner",
+            "status": "succeeded",
+        }
         with (
-            patch("app.services.internship_workflow_service.DiscoveryAgent.execute", return_value=plan),
+            patch(
+                "app.services.internship_workflow_service.plan_discovery",
+                return_value=(plan, [], plan["search_queries"], planner_run),
+            ),
             patch("app.services.internship_workflow_service.search_internships", return_value=search_report),
-            patch("app.services.internship_workflow_service.extract_document", return_value={
+            patch("app.services.workflow_document_processor.extract_document", return_value={
                 "fetch_status": "fetched",
                 "extraction_status": "extracted",
                 "document_type": "html",
@@ -234,8 +243,8 @@ def test_end_to_end_workflow_and_local_tracking():
                 app, headers={"Authorization": "Bearer test-token"}
             )
             assert TestClient(app).get("/api/opportunities").status_code == 401
-            with patch("app.main.InternshipWorkflow") as workflow_class:
-                workflow_class.return_value.run.return_value = {
+            with patch("app.main.run_supervised_workflow") as supervised_workflow:
+                supervised_workflow.return_value = {
                     "summary": {"individual_opportunities_extracted": 1},
                     "opportunities": [],
                 }
@@ -243,11 +252,15 @@ def test_end_to_end_workflow_and_local_tracking():
                     "user_request": "Find AI research internships",
                     "max_results": 3,
                     "candidate_profile": {"degrees": ["B.Tech"], "cgpa": 8.2},
+                    "allow_cloud_processing": True,
                 })
                 assert workflow_response.status_code == 200
-                assert workflow_class.return_value.run.call_args.kwargs[
+                assert supervised_workflow.call_args.kwargs[
                     "candidate_profile"
                 ]["cgpa"] == 8.2
+                assert supervised_workflow.call_args.kwargs[
+                    "allow_cloud_processing"
+                ] is True
             invalid_workflow_request = client.post("/api/workflow/run", json={
                 "user_request": "Find AI research internships",
                 "max_results": 100,
@@ -266,20 +279,51 @@ def test_end_to_end_workflow_and_local_tracking():
             })
             assert api_created.status_code == 201
             api_application_id = api_created.json()["id"]
-            preparing = client.patch(
-                f"/api/applications/{api_application_id}",
-                json={"status": "preparing", "note": "Drafting materials"},
-            )
-            assert preparing.status_code == 200
+            facts_response = client.put("/api/candidate-facts", json={"facts": [
+                {"fact_key": "full_name", "value": "Ada Example", "verified": True},
+                {"fact_key": "skills", "value": ["Python"], "verified": True},
+            ]})
+            assert facts_response.status_code == 200
+            preparation_response = client.post("/api/applications/prepare", json={
+                "application_id": api_application_id,
+                "application_questions": [],
+            })
+            assert preparation_response.status_code == 200
+            preparation = preparation_response.json()
+            queued = client.post(f"/api/applications/{api_application_id}/request-approval", json={
+                "preparation_id": preparation["id"],
+                "payload_digest": preparation["payload_digest"],
+                "explicit_confirmation": True,
+            })
+            assert queued.status_code == 200
+            assert queued.json()["status"] == "awaiting_approval"
+            approved = client.post(f"/api/applications/{api_application_id}/approve", json={
+                "preparation_id": preparation["id"],
+                "payload_digest": preparation["payload_digest"],
+                "explicit_confirmation": True,
+            })
+            assert approved.status_code == 200
+            prepared_view = client.get(f"/api/applications/{api_application_id}/preparation")
+            assert prepared_view.status_code == 200
+            assert prepared_view.json()["application"]["status"] == "approved"
+            unsupported_adapter = client.post(f"/api/applications/{api_application_id}/submit", json={
+                "preparation_id": preparation["id"],
+                "adapter_name": "unregistered",
+                "application_url": "https://apply.example.test/",
+                "final_confirmation": True,
+            })
+            assert unsupported_adapter.status_code == 501
             submitted = client.patch(
                 f"/api/applications/{api_application_id}",
                 json={"status": "submitted", "note": "Submitted manually"},
             )
-            assert submitted.status_code == 200
-            assert submitted.json()["notes"] == "Submitted manually"
+            assert submitted.status_code == 422
+            tracked = client.get("/api/applications")
+            tracked_application = tracked.json()["applications"][0]
+            assert tracked_application["status"] == "approved"
             assert [
-                event["new_status"] for event in submitted.json()["history"]
-            ] == ["interested", "preparing", "submitted"]
+                event["new_status"] for event in tracked_application["history"]
+            ] == ["interested", "preparing", "prepared", "awaiting_approval", "approved"]
             invalid_transition = client.patch(
                 f"/api/applications/{api_application_id}",
                 json={"status": "interested"},
@@ -331,9 +375,17 @@ def test_workflow_failure_budget():
     }
     workflow = InternshipWorkflow(store=NoWriteStore())
     with (
-        patch("app.services.internship_workflow_service.DiscoveryAgent.execute", return_value=plan),
+        patch(
+            "app.services.internship_workflow_service.plan_discovery",
+            return_value=(plan, [], plan["search_queries"], {
+                "workflow_id": "test-workflow",
+                "task_id": "test-planner-task",
+                "agent_name": "discovery_planner",
+                "status": "succeeded",
+            }),
+        ),
         patch("app.services.internship_workflow_service.search_internships", return_value=search_report),
-        patch("app.services.internship_workflow_service.extract_document", return_value={
+        patch("app.services.workflow_document_processor.extract_document", return_value={
             "fetch_status": "fetch_error",
             "extraction_status": "not_attempted",
             "extracted_text": "",

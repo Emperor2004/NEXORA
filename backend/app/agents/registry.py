@@ -7,6 +7,8 @@ from app.services.model_config import get_model_route
 _SUPERVISOR_ROUTE = get_model_route("workflow_supervisor")
 _PLANNER_ROUTE = get_model_route("discovery_planner")
 _EXTRACTOR_ROUTE = get_model_route("opportunity_extractor")
+_APPLICATION_PREPARATION_ROUTE = get_model_route("application_preparation")
+_APPLICATION_TRACKING_ROUTE = get_model_route("application_tracking")
 
 
 AGENT_PROFILES = {
@@ -74,6 +76,45 @@ AGENT_PROFILES = {
         timeout_seconds=_EXTRACTOR_ROUTE["timeout_seconds"],
         max_retries=0,
         privacy_classification="public_source_content",
+    ),
+    "application_preparation": AgentProfile(
+        name="application_preparation",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Prepare application documents and answers from user-confirmed facts.",
+        system_instructions=(
+            "Use only user-confirmed candidate facts and source-stated opportunity details. "
+            "Do not invent claims, consent to legal declarations, or submit applications."
+        ),
+        input_schema="ApplicationPreparationRequest",
+        output_schema="ApplicationPreparation",
+        tool_permissions=("candidate_profile_service", "form_mapping_service"),
+        shared_state_reads=("verified_candidate_facts", "opportunity_evidence"),
+        shared_state_writes=("application_documents", "form_mappings"),
+        decision_policy=("preserve_unknowns", "require_explicit_approval", "never_submit_without_evidence"),
+        model_profile=_APPLICATION_PREPARATION_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_APPLICATION_PREPARATION_ROUTE["timeout_seconds"],
+        privacy_classification="candidate_profile",
+    ),
+    "application_tracking": AgentProfile(
+        name="application_tracking",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Report persisted application status and submission evidence.",
+        system_instructions="Read persisted application state; never infer successful submission.",
+        input_schema="ApplicationTrackingRequest",
+        output_schema="ApplicationTrackingResult",
+        tool_permissions=("application_store_read",),
+        shared_state_reads=("applications", "submission_evidence"),
+        shared_state_writes=("application_status_projection",),
+        decision_policy=("submitted_requires_confirmation_evidence", "preserve_unknown_status"),
+        model_profile=_APPLICATION_TRACKING_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_APPLICATION_TRACKING_ROUTE["timeout_seconds"],
+        privacy_classification="candidate_profile",
     ),
 }
 

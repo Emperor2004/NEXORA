@@ -6,6 +6,9 @@ providers:
     timeout_unit: seconds
     health_check: /health/ollama
     credential_env: null
+    on_demand: true
+    default_concurrency: 1
+    resource_options: [num_ctx, num_batch, keep_alive]
   gemini:
     external_data_transfer: true
     structured_json: true

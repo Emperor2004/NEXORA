@@ -106,6 +106,7 @@ class DiscoveryAgent:
         timeout_seconds: int = 90,
         max_output_tokens: int = 2048,
         allowed_providers: tuple[str, ...] | list[str] | None = None,
+        allow_cloud_processing: bool = False,
     ) -> dict:
 
         profile = get_agent_profile("discovery_planner")
@@ -119,6 +120,8 @@ class DiscoveryAgent:
             timeout_seconds=timeout_seconds or profile.timeout_seconds,
             max_output_tokens=max_output_tokens or profile.max_output_tokens,
             allowed_providers=allowed_providers or profile.allowed_providers,
+            privacy_classification="user_provided",
+            allow_cloud_processing=allow_cloud_processing,
         )
 
         plan = DiscoveryPlan.model_validate(output)

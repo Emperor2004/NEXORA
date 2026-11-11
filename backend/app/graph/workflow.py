@@ -28,7 +28,7 @@ discovery_graph = build_discovery_graph()
 supervisor_graph = build_supervisor_graph()
 
 
-def run_discovery_workflow(user_request):
+def run_discovery_workflow(user_request, allow_cloud_processing=False):
     now = datetime.now(timezone.utc).isoformat()
     workflow_id = str(uuid4())
     graph = build_discovery_graph(checkpointer=MemorySaver())
@@ -36,6 +36,7 @@ def run_discovery_workflow(user_request):
     return graph.invoke({
         "workflow_id": workflow_id,
         "user_request": user_request,
+        "allow_cloud_processing": allow_cloud_processing,
         "workflow_status": "running",
         "agent_runs": [],
         "created_at": now,
@@ -44,11 +45,12 @@ def run_discovery_workflow(user_request):
 
 
 def run_supervised_workflow(user_request, candidate_profile=None, max_results=5,
-                            workflow_runner=None):
+                            workflow_runner=None, allow_cloud_processing=False):
     now = datetime.now(timezone.utc).isoformat()
     invoke_state = {
         "workflow_id": str(uuid4()),
         "user_request": user_request,
+        "allow_cloud_processing": allow_cloud_processing,
         "candidate_profile": candidate_profile,
         "max_results": max_results,
         "workflow_status": "pending",

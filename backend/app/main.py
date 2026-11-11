@@ -18,9 +18,26 @@ from app.schemas.workflow import (
 )
 from app.services.internship_workflow_service import InternshipWorkflow
 from app.services.opportunity_store import LocalOpportunityStore
+from app.graph.application_workflow import run_application_preparation
+from app.schemas.application import (
+    ApprovalRequest, CandidateFactsUpdate, FormPreviewRequest, PreparationRequest,
+    SubmissionRequest,
+)
+from app.services.application_approval_service import ApplicationApprovalService
+from app.services.application_submission_service import ApplicationSubmissionService
+from app.agents.application_tracking_agent import ApplicationTrackingAgent
+from app.services.application_workflow_service import ApplicationWorkflowService
+from app.services.candidate_profile_service import CandidateProfileService
+from app.services.browser_execution_service import BrowserExecutionService
+from app.services.form_mapping_service import FormMappingService
+from app.services.form_understanding_service import FormUnderstandingService
+from app.services.portal_adapter_registry import PortalAdapterRegistry
+from app.services.portal_policy_service import PortalPolicyService
 
 
 logger = logging.getLogger("nexora.api")
+application_portal_adapters = PortalAdapterRegistry()
+application_portal_policy = PortalPolicyService()
 
 
 app = FastAPI(
@@ -83,6 +100,7 @@ class DiscoveryRequest(BaseModel):
         min_length=10,
         max_length=3000
     )
+    allow_cloud_processing: bool = False
 
 
 @app.get("/")
@@ -106,7 +124,7 @@ def ollama_health():
 
     result = check_llm_connection()
 
-    if not result["connected"]:
+    if not result["connected"] or not result["model_available"]:
         raise HTTPException(status_code=503, detail=result)
 
     return result
@@ -118,14 +136,12 @@ def discovery_plan(request: DiscoveryRequest):
     try:
 
         result = run_discovery_workflow(
-            request.user_request
+            request.user_request,
+            allow_cloud_processing=request.allow_cloud_processing,
         )
 
         if result.get("error"):
-            raise HTTPException(
-                status_code=500,
-                detail=result["error"]
-            )
+            raise HTTPException(status_code=502, detail="Discovery planning failed.")
 
         return {
             "agent": "NEXORA Discovery Agent",
@@ -137,10 +153,11 @@ def discovery_plan(request: DiscoveryRequest):
         raise
 
     except Exception as error:
+        logger.exception("Discovery planning failed")
         raise HTTPException(
-            status_code=500,
-            detail=str(error)
-        )
+            status_code=502,
+            detail="Discovery planning failed. Check server logs for details.",
+        ) from error
 
 
 @app.post("/api/workflow/run")
@@ -155,6 +172,7 @@ def run_internship_workflow(request: DiscoveryRunRequest):
             user_request=request.user_request,
             candidate_profile=profile,
             max_results=request.max_results,
+            allow_cloud_processing=request.allow_cloud_processing,
             workflow_runner=InternshipWorkflow().run,
         )
     except Exception as error:
@@ -239,5 +257,112 @@ def update_application(application_id: str, request: UpdateApplicationRequest):
         )
     except KeyError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.get("/api/candidate-facts")
+def list_candidate_facts():
+    return {"facts": CandidateProfileService(LocalOpportunityStore()).list_facts()}
+
+
+@app.put("/api/candidate-facts")
+def update_candidate_facts(request: CandidateFactsUpdate):
+    service = CandidateProfileService(LocalOpportunityStore())
+    return {"facts": service.update_facts(request.facts)}
+
+
+@app.post("/api/applications/prepare")
+def prepare_application(request: PreparationRequest):
+    store = LocalOpportunityStore()
+    state = run_application_preparation(
+        request.application_id,
+        service=ApplicationWorkflowService(store=store),
+        application_questions=request.application_questions,
+    )
+    if state.get("status") != "prepared":
+        category = state.get("error_category", "preparation_failed")
+        if category == "record_not_found":
+            raise HTTPException(status_code=404, detail="Application or opportunity not found")
+        raise HTTPException(status_code=422, detail="Application preparation could not be completed.")
+    return state["preparation"]
+
+
+@app.get("/api/applications/{application_id}/preparation")
+def get_application_preparation(application_id: str):
+    try:
+        return ApplicationTrackingAgent(LocalOpportunityStore()).track(application_id)
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@app.post("/api/applications/{application_id}/form-preview")
+def preview_application_form(application_id: str, request: FormPreviewRequest):
+    store = LocalOpportunityStore()
+    if not store.get_application(application_id):
+        raise HTTPException(status_code=404, detail="Application not found")
+    try:
+        raw = BrowserExecutionService(
+            registry=application_portal_adapters,
+            policy_service=application_portal_policy,
+        ).inspect_form(request.adapter_name, str(request.application_url))
+        fields = FormUnderstandingService().understand(raw.get("fields", []))
+        mappings = FormMappingService().map_fields(
+            fields, store.list_candidate_facts(verified_only=True)
+        )
+        return {"application_url": str(request.application_url), "fields": fields, "mappings": mappings}
+    except LookupError as error:
+        raise HTTPException(status_code=501, detail=str(error)) from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post("/api/applications/{application_id}/approve")
+def approve_application(application_id: str, request: ApprovalRequest):
+    if not request.explicit_confirmation:
+        raise HTTPException(status_code=400, detail="Explicit application-specific confirmation is required.")
+    try:
+        return ApplicationApprovalService(LocalOpportunityStore()).approve(
+            application_id, request.preparation_id, request.payload_digest,
+            explicit_confirmation=request.explicit_confirmation,
+        )
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.post("/api/applications/{application_id}/request-approval")
+def request_application_approval(application_id: str, request: ApprovalRequest):
+    if not request.explicit_confirmation:
+        raise HTTPException(status_code=400, detail="Explicit confirmation is required to place this application in the approval queue.")
+    try:
+        return ApplicationApprovalService(LocalOpportunityStore()).enqueue(
+            application_id, request.preparation_id, request.payload_digest,
+        )
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.post("/api/applications/{application_id}/submit")
+def submit_application(application_id: str, request: SubmissionRequest):
+    if not request.final_confirmation:
+        raise HTTPException(status_code=400, detail="Final per-application submission confirmation is required.")
+    try:
+        return ApplicationSubmissionService(
+            store=LocalOpportunityStore(), registry=application_portal_adapters,
+            policy_service=application_portal_policy,
+        ).submit(application_id, request.preparation_id, request.adapter_name,
+                 str(request.application_url), final_confirmation=request.final_confirmation)
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except LookupError as error:
+        raise HTTPException(status_code=501, detail=str(error)) from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error

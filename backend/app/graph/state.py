@@ -6,6 +6,7 @@ class NexoraWorkflowState(TypedDict, total=False):
 
     workflow_id: str
     user_request: str
+    allow_cloud_processing: bool
     candidate_profile_ref: str | None
     candidate_profile: dict[str, Any] | None
     max_results: int
@@ -33,6 +34,7 @@ class DiscoveryState(TypedDict, total=False):
 
     workflow_id: str
     user_request: str
+    allow_cloud_processing: bool
     plan: dict[str, Any]
     error: str
     workflow_status: str

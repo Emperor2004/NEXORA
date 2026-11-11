@@ -24,13 +24,15 @@ class InternshipWorkflow:
         self.store = store or LocalOpportunityStore()
 
     def run(self, user_request, candidate_profile=None, max_results=5,
-            workflow_id=None, parent_task_id=None):
+            workflow_id=None, parent_task_id=None,
+            allow_cloud_processing=False):
         if not 1 <= max_results <= 10:
             raise ValueError("max_results must be between 1 and 10")
 
         workflow_id = workflow_id or str(uuid4())
         plan, source_queries, queries, planner_run = plan_discovery(
-            user_request, workflow_id, parent_task_id
+            user_request, workflow_id, parent_task_id,
+            allow_cloud_processing=allow_cloud_processing,
         )
         search_report = search_internships(
             queries=queries,

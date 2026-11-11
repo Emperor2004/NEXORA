@@ -20,7 +20,8 @@ result = generate_structured_output(
         "and a short success message."
     ),
     output_schema=schema,
-    provider="gemini"
+    provider="gemini",
+    privacy_classification="public_source_content",
 )
 
 print("Configured model:", GEMINI_MODEL)

@@ -38,6 +38,7 @@ def create_agent_task(
     parent_task_id: str | None = None,
     input_reference_ids: list[str] | None = None,
     privacy_classification: str | None = None,
+    allow_cloud_processing: bool = False,
 ) -> AgentTaskEnvelope:
     profile = get_agent_profile(agent_name)
     now = datetime.now(timezone.utc)
@@ -50,6 +51,7 @@ def create_agent_task(
         input_reference_ids=input_reference_ids or [],
         deadline=now + timedelta(seconds=profile.timeout_seconds),
         privacy_classification=(privacy_classification or profile.privacy_classification),
+        allow_cloud_processing=allow_cloud_processing,
         requested_output_schema=profile.output_schema,
         input_payload=input_payload,
     )
@@ -76,7 +78,11 @@ def run_agent_task(
     started_clock = time.monotonic()
     profile_deadline = started + timedelta(seconds=profile.timeout_seconds)
     effective_deadline = min(task.deadline, profile_deadline)
-    model_trace_token = start_model_trace()
+    model_trace_token = start_model_trace(
+        task_name=profile.name,
+        privacy_classification=task.privacy_classification,
+        allow_cloud_processing=task.allow_cloud_processing,
+    )
     warnings = []
     output = {}
     attempts = 0
@@ -160,6 +166,9 @@ def run_agent_task(
             "output_token_budget": profile.max_output_tokens,
             "usage": "unavailable",
             "prompt_hash": model_trace.get("prompt_hash"),
+            "provider_attempts": model_trace.get("provider_attempts", []),
+            "fallback_reason": model_trace.get("fallback_reason"),
+            "resource_failures": model_trace.get("resource_failures", []),
         },
         started_at=started,
         completed_at=datetime.now(timezone.utc),

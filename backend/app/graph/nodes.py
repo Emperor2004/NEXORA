@@ -17,8 +17,12 @@ def discovery_node(state):
     task = create_agent_task(
         "discovery_planner",
         workflow_id,
-        {"user_request": state["user_request"]},
+        {
+            "user_request": state["user_request"],
+            "allow_cloud_processing": state.get("allow_cloud_processing", False),
+        },
         privacy_classification="user_provided",
+        allow_cloud_processing=state.get("allow_cloud_processing", False),
     )
     result = run_agent_task(
         task,
@@ -27,6 +31,7 @@ def discovery_node(state):
             timeout_seconds=profile.timeout_seconds,
             max_output_tokens=profile.max_output_tokens,
             allowed_providers=profile.allowed_providers,
+            allow_cloud_processing=payload.get("allow_cloud_processing", False),
         ),
     )
     if result.status != "succeeded":
@@ -59,6 +64,7 @@ def supervisor_node(state, config=None):
         "user_request": state["user_request"],
         "candidate_profile": state.get("candidate_profile"),
         "max_results": state.get("max_results", 5),
+        "allow_cloud_processing": state.get("allow_cloud_processing", False),
     }
     task = create_agent_task(
         "workflow_supervisor",
@@ -67,20 +73,24 @@ def supervisor_node(state, config=None):
         privacy_classification=(
             "candidate_profile" if payload["candidate_profile"] else "user_provided"
         ),
+        allow_cloud_processing=payload["allow_cloud_processing"],
     )
     runner = (config or {}).get("configurable", {}).get("workflow_runner")
     if runner is None:
         runner = InternshipWorkflow().run
-    result = run_agent_task(
-        task,
-        lambda task_input: runner(
-            user_request=task_input["user_request"],
-            candidate_profile=task_input["candidate_profile"],
-            max_results=task_input["max_results"],
-            workflow_id=workflow_id,
-            parent_task_id=task.task_id,
-        ),
-    )
+    def execute_workflow(task_input):
+        runner_options = {
+            "user_request": task_input["user_request"],
+            "candidate_profile": task_input["candidate_profile"],
+            "max_results": task_input["max_results"],
+            "workflow_id": workflow_id,
+            "parent_task_id": task.task_id,
+        }
+        if task_input["allow_cloud_processing"]:
+            runner_options["allow_cloud_processing"] = True
+        return runner(**runner_options)
+
+    result = run_agent_task(task, execute_workflow)
     if result.status != "succeeded":
         return {
             "workflow_id": workflow_id,

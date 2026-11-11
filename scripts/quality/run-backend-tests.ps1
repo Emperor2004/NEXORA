@@ -4,8 +4,18 @@ $taskTemp = Join-Path $repoRoot 'data\cache\tmp'
 New-Item -ItemType Directory -Path $taskTemp -Force | Out-Null
 $env:TEMP = $taskTemp
 $env:TMP = $taskTemp
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = '1'
 $python = Join-Path $repoRoot 'backend\.venv\Scripts\python.exe'
-if (-not (Test-Path -LiteralPath $python)) { throw 'Create the repository virtual environment first: python -m venv .venv and install backend/requirements.txt.' }
+if (-not (Test-Path -LiteralPath $python)) { throw 'Run scripts/setup/setup-backend.ps1 to create the backend virtual environment.' }
+Push-Location (Join-Path $repoRoot 'backend')
+try {
+    Write-Host 'Running isolated backend unit tests'
+    & $python -m unittest discover -s tests -p 'test_*.py' -v
+    $unitTestExitCode = $LASTEXITCODE
+} finally { Pop-Location }
+if ($unitTestExitCode -ne 0) { exit $unitTestExitCode }
+
 $suite = @(
     'backend/scripts/test_agent_foundation.py',
     'backend/scripts/test_end_to_end_pipeline.py',

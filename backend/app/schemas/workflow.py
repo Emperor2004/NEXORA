@@ -17,6 +17,7 @@ class DiscoveryRunRequest(BaseModel):
     user_request: str = Field(min_length=10, max_length=3000)
     candidate_profile: CandidateProfile | None = None
     max_results: int = Field(default=5, ge=1, le=10)
+    allow_cloud_processing: bool = False
 
 
 class EligibilityAssessment(BaseModel):
@@ -35,7 +36,6 @@ class RankingResult(BaseModel):
 ApplicationStatus = Literal[
     "interested",
     "preparing",
-    "submitted",
     "interview",
     "offered",
     "accepted",

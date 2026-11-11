@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, getApiBaseUrl } from '../lib/api-client'
 import { useOpportunities } from './components/opportunities'
 import { ApplicationsPage } from './pages/ApplicationsPage'
+import { ApplicationPreparationPage } from './pages/ApplicationPreparationPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DiscoverPage, type WorkflowForm, type WorkflowResult } from './pages/DiscoverPage'
 import { OpportunityDetailPage, OpportunitiesPage } from './pages/OpportunitiesPage'
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/opportunities" element={<OpportunitiesPage />} />
         <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
         <Route path="/applications" element={<ApplicationsPage />} />
+        <Route path="/applications/:id/prepare" element={<ApplicationPreparationPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<div className="state">Page not found.</div>} />
       </Routes>

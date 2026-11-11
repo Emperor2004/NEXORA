@@ -22,6 +22,20 @@ modules with explicit inputs and outputs.
   the workflow response.
 - `internship_workflow_service.py` remains the stable workflow facade used by
   API and graph callers; it coordinates those modules.
+- `application_workflow_service.py` coordinates candidate facts, application
+  preparation, and form mapping independently of vacancy discovery.
+- `application_approval_service.py` binds user approval to one preparation
+  revision and content digest.
+- `application_submission_service.py` enforces approval, duplicate checks,
+  portal policy, controlled recovery, and confirmation evidence before setting the
+  submitted state.
+- `portal_adapter_registry.py` defines provider-independent official API and
+  browser adapter boundaries. Browser-specific code stays in
+  `services/browser_adapters/`; adapters are not enabled by default.
+- `application_preparation_agent.py` and `application_tracking_agent.py` use
+  confirmed facts and persisted evidence; neither can bypass submission policy.
+- `graph/application_workflow.py` prepares applications in a separate graph.
+  Approval and final submission stay at explicit API edges.
 
 ## Frontend
 
@@ -42,3 +56,6 @@ modules with explicit inputs and outputs.
 4. Preserve source provenance and field evidence through every module boundary.
 5. Add focused regression coverage when a module contract or workflow behavior
    changes.
+6. A `submitted` status requires persisted confirmation evidence; general status
+   edits cannot set it.
+7. Never persist portal passwords in application records or log form contents.

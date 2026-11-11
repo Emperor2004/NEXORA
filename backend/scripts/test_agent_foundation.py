@@ -35,9 +35,10 @@ def valid_plan():
 
 def test_registry_and_typed_task_result():
     profiles = {profile.name: profile for profile in list_agent_profiles()}
-    assert set(profiles) == {
-        "workflow_supervisor", "discovery_planner", "opportunity_extractor"
-    }
+    assert {
+        "workflow_supervisor", "discovery_planner", "opportunity_extractor",
+        "application_preparation", "application_tracking",
+    } <= set(profiles)
     assert all(profile.lifecycle == "integrated" for profile in profiles.values())
     task = create_agent_task(
         "discovery_planner", "wf-test", {"user_request": "Find AI research internships"},
@@ -158,6 +159,7 @@ def test_discovery_graph_uses_registered_agent_contract():
 def test_supervisor_graph_preserves_workflow_response_shape():
     def fake_runner(**kwargs):
         assert kwargs["candidate_profile"]["degrees"] == ["B.Tech"]
+        assert kwargs["allow_cloud_processing"] is True
         return {
             "summary": {"failures": 0, "individual_opportunities_extracted": 0},
             "opportunities": [],
@@ -169,6 +171,7 @@ def test_supervisor_graph_preserves_workflow_response_shape():
         "Find AI research internships",
         candidate_profile={"degrees": ["B.Tech"]},
         max_results=2,
+        allow_cloud_processing=True,
         workflow_runner=fake_runner,
     )
     assert result["workflow_status"] == "succeeded"
@@ -183,6 +186,7 @@ def test_supervisor_graph_preserves_workflow_response_shape():
         "user_request": "Find AI research internships",
         "candidate_profile": {"degrees": ["B.Tech"]},
         "max_results": 2,
+        "allow_cloud_processing": True,
         "workflow_status": "pending",
     }, config=config)
     checkpoint = graph.get_state(config)

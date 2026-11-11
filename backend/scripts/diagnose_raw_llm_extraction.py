@@ -96,7 +96,8 @@ Use the source heading or PDF page reference in source_location.
     raw_result = generate_structured_output(
         system_prompt=SYSTEM_PROMPT,
         user_prompt=user_prompt,
-        output_schema=schema
+        output_schema=schema,
+        privacy_classification="public_source_content",
     )
 
     print("\n========== RAW MODEL OUTPUT ==========")

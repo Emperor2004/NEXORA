@@ -1,13 +1,25 @@
-﻿import json
+"""Structured LLM routing with lazy, serialized local inference."""
+
+from contextlib import contextmanager
+import importlib
+import json
 import logging
 import os
+import threading
+import time
 from pathlib import Path
 
-import ollama
 from dotenv import load_dotenv
-from app.services.model_trace import record_model_call, record_prompt
 
-# Load backend/.env regardless of the current working directory.
+from app.services.model_trace import (
+    get_model_trace,
+    record_fallback_reason,
+    record_model_call,
+    record_prompt,
+    record_provider_attempt,
+)
+
+
 ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(ENV_PATH)
 
@@ -15,14 +27,99 @@ logger = logging.getLogger("nexora.llm")
 
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+PRIMARY_PROVIDER = os.getenv("LLM_PRIMARY_PROVIDER", "gemini").strip().lower()
+FALLBACK_PROVIDER = os.getenv("LLM_FALLBACK_PROVIDER", "ollama").strip().lower()
 
-PRIMARY_PROVIDER = os.getenv(
-    "LLM_PRIMARY_PROVIDER", "ollama"
-).lower()
 
-FALLBACK_PROVIDER = os.getenv(
-    "LLM_FALLBACK_PROVIDER", "gemini"
-).lower()
+def _positive_int(name: str, default: int, *, maximum: int) -> int:
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    try:
+        parsed = int(value)
+    except ValueError as error:
+        raise ValueError(f"{name} must be an integer") from error
+    if not 1 <= parsed <= maximum:
+        raise ValueError(f"{name} must be between 1 and {maximum}")
+    return parsed
+
+
+OLLAMA_NUM_CTX = _positive_int("OLLAMA_NUM_CTX", 2048, maximum=32768)
+OLLAMA_NUM_BATCH = _positive_int("OLLAMA_NUM_BATCH", 128, maximum=4096)
+OLLAMA_MAX_CONCURRENCY = _positive_int(
+    "OLLAMA_MAX_CONCURRENCY", 1, maximum=8
+)
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "0").strip() or "0"
+_LOCAL_MODEL_SEMAPHORE = threading.BoundedSemaphore(OLLAMA_MAX_CONCURRENCY)
+
+_RESOURCE_MARKERS = (
+    "out of memory", "cuda", "cudamalloc", "unable to allocate",
+    "failed to allocate", "cpu_repack", "buffer of size", "memory pressure",
+)
+
+
+class ProviderExecutionError(RuntimeError):
+    """Safe provider failure with no request or credential data in its message."""
+
+    def __init__(
+        self, reason: str, *, resource_failure: str | None = None,
+        message: str | None = None,
+    ):
+        super().__init__(message or reason)
+        self.reason = reason
+        self.resource_failure = resource_failure
+
+
+def _ollama_module():
+    # Importing this module must not contact Ollama or load a local model.
+    return importlib.import_module("ollama")
+
+
+@contextmanager
+def _local_model_slot(timeout_seconds: int | None = None):
+    wait_seconds = max(0, timeout_seconds) if timeout_seconds is not None else None
+    if wait_seconds is None:
+        acquired = _LOCAL_MODEL_SEMAPHORE.acquire()
+    else:
+        acquired = _LOCAL_MODEL_SEMAPHORE.acquire(timeout=wait_seconds)
+    if not acquired:
+        raise ProviderExecutionError(
+            "local_model_busy", resource_failure="local_concurrency_limit"
+        )
+    try:
+        yield
+    finally:
+        _LOCAL_MODEL_SEMAPHORE.release()
+
+
+def classify_provider_error(error: Exception) -> tuple[str, str | None]:
+    """Map provider exceptions to safe, stable categories for logs and traces."""
+    message = str(error).casefold()
+    error_name = type(error).__name__.casefold()
+    status_code = getattr(error, "status_code", None)
+
+    if isinstance(error, MemoryError) or "memoryerror" in error_name:
+        return "resource_exhausted", "model_memory_exhausted"
+    if any(marker in message for marker in _RESOURCE_MARKERS):
+        return "resource_exhausted", "model_memory_exhausted"
+    if "timeout" in error_name or "timeout" in message or "deadline" in message:
+        return "provider_timeout", None
+    if status_code in {401, 403}:
+        return "provider_authentication_failed", None
+    if status_code == 429:
+        return "provider_rate_limited", None
+    if status_code == 404 or "model not found" in message:
+        return "provider_model_unavailable", None
+    if status_code is not None and status_code >= 500:
+        return "provider_unavailable", None
+    if any(token in message for token in (
+        "connection refused", "connection error", "connecterror",
+        "failed to connect", "all connection attempts failed", "offline",
+    )):
+        return "provider_unavailable", None
+    if "json" in error_name or "decode" in error_name or "empty_response" in message:
+        return "invalid_structured_response", None
+    return "provider_error", None
 
 
 def _generate_with_ollama(
@@ -32,30 +129,34 @@ def _generate_with_ollama(
     timeout_seconds: int | None = None,
     max_output_tokens: int | None = None,
 ) -> dict:
-
-    options = {"temperature": 0, "num_ctx": 4096}
+    options = {
+        "temperature": 0,
+        "num_ctx": OLLAMA_NUM_CTX,
+        "num_batch": OLLAMA_NUM_BATCH,
+    }
     if max_output_tokens is not None:
         options["num_predict"] = max_output_tokens
-    client = ollama.Client(timeout=timeout_seconds) if timeout_seconds else None
-    chat = client.chat if client else ollama.chat
-    response = chat(
-        model=OLLAMA_MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ],
-        format=output_schema,
-        options=options,
-        keep_alive="5m"
-    )
-    record_model_call("ollama", OLLAMA_MODEL)
 
+    with _local_model_slot(timeout_seconds):
+        ollama = _ollama_module()
+        client = ollama.Client(timeout=timeout_seconds) if timeout_seconds else None
+        chat = client.chat if client else ollama.chat
+        response = chat(
+            model=OLLAMA_MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            format=output_schema,
+            options=options,
+            keep_alive=OLLAMA_KEEP_ALIVE,
+        )
     content = response.message.content
-
     if not content:
-        raise RuntimeError("Ollama returned an empty response")
-
-    return json.loads(content)
+        raise RuntimeError("empty_response")
+    parsed = json.loads(content)
+    record_model_call("ollama", OLLAMA_MODEL)
+    return parsed
 
 
 def _generate_with_gemini(
@@ -65,11 +166,9 @@ def _generate_with_gemini(
     timeout_seconds: int | None = None,
     max_output_tokens: int | None = None,
 ) -> dict:
-
     api_key = os.getenv("GEMINI_API_KEY")
-
     if not api_key:
-        raise RuntimeError("GEMINI_API_KEY is not configured")
+        raise ProviderExecutionError("provider_not_configured")
 
     from google import genai
     from google.genai import types
@@ -80,7 +179,6 @@ def _generate_with_gemini(
             timeout=timeout_seconds * 1000
         )
     client = genai.Client(**client_options)
-
     response = client.models.generate_content(
         model=GEMINI_MODEL,
         contents=user_prompt,
@@ -91,20 +189,34 @@ def _generate_with_gemini(
             temperature=0,
             **({"max_output_tokens": max_output_tokens}
                if max_output_tokens is not None else {}),
-        )
+        ),
     )
-    record_model_call("gemini", GEMINI_MODEL)
-
     if not response.text:
-        raise RuntimeError("Gemini returned an empty response")
-
-    return json.loads(response.text)
+        raise RuntimeError("empty_response")
+    parsed = json.loads(response.text)
+    record_model_call("gemini", GEMINI_MODEL)
+    return parsed
 
 
 PROVIDERS = {
+    "gemini": _generate_with_gemini,
     "ollama": _generate_with_ollama,
-    "gemini": _generate_with_gemini
 }
+
+
+def _model_for(provider: str) -> str:
+    return GEMINI_MODEL if provider == "gemini" else OLLAMA_MODEL
+
+
+def _provider_allowed_for_privacy(provider, privacy_classification, allow_cloud_processing):
+    if provider != "gemini":
+        return True
+    if privacy_classification in {"candidate_profile", "sensitive"}:
+        # Search-brief consent is not consent to disclose private candidate data.
+        return False
+    if privacy_classification == "user_provided":
+        return allow_cloud_processing
+    return True
 
 
 def generate_structured_output(
@@ -115,8 +227,19 @@ def generate_structured_output(
     timeout_seconds: int | None = None,
     max_output_tokens: int | None = None,
     allowed_providers: tuple[str, ...] | list[str] | None = None,
+    *,
+    privacy_classification: str | None = None,
+    allow_cloud_processing: bool | None = None,
 ) -> dict:
-
+    execution_context = get_model_trace()
+    if privacy_classification is None:
+        privacy_classification = execution_context.get(
+            "privacy_classification", "user_provided"
+        )
+    if allow_cloud_processing is None:
+        allow_cloud_processing = bool(
+            execution_context.get("allow_cloud_processing", False)
+        )
     record_prompt(system_prompt)
 
     provider_options = {}
@@ -125,96 +248,134 @@ def generate_structured_output(
     if max_output_tokens is not None:
         provider_options["max_output_tokens"] = max_output_tokens
 
-    def call_provider(name):
-        return PROVIDERS[name](
-            system_prompt, user_prompt, output_schema, **provider_options
-        )
-
-    # Explicit provider selection is useful for testing.
-    if provider is not None:
-
-        selected = provider.lower()
-
-        if selected not in PROVIDERS:
-            raise ValueError(f"Unsupported LLM provider: {selected}")
-        if allowed_providers is not None and selected not in allowed_providers:
-            raise ValueError(f"Provider '{selected}' is not allowed for this agent")
-
-        return call_provider(selected)
-
     allowed = tuple(allowed_providers) if allowed_providers is not None else tuple(PROVIDERS)
     if not allowed or any(name not in PROVIDERS for name in allowed):
         raise ValueError("Allowed provider policy is empty or contains an unsupported provider")
-    primary = PRIMARY_PROVIDER if PRIMARY_PROVIDER in allowed else allowed[0]
-    fallback = FALLBACK_PROVIDER if FALLBACK_PROVIDER in allowed else primary
 
-    if primary not in PROVIDERS:
-        raise ValueError(f"Unsupported primary provider: {primary}")
+    def ensure_privacy_allowed(name):
+        if not _provider_allowed_for_privacy(
+            name, privacy_classification, allow_cloud_processing
+        ):
+            raise ProviderExecutionError("cloud_processing_not_authorized")
 
-    if fallback not in PROVIDERS:
-        raise ValueError(f"Unsupported fallback provider: {fallback}")
-
-    try:
-        logger.info("Using primary LLM provider: %s", primary)
-
-        return call_provider(primary)
-
-    except Exception as primary_error:
-
-        logger.warning(
-            "Primary provider '%s' failed. Switching to '%s'. Error: %s",
-            primary,
-            fallback,
-            primary_error
-        )
-
-        if fallback == primary:
-            raise RuntimeError(
-                f"Primary provider failed: {primary_error}"
-            ) from primary_error
-
+    def invoke(name):
+        started = time.monotonic()
         try:
-            logger.info("Using fallback LLM provider: %s", fallback)
+            result = PROVIDERS[name](
+                system_prompt, user_prompt, output_schema, **provider_options
+            )
+        except ProviderExecutionError as error:
+            reason = error.reason
+            resource_failure = error.resource_failure
+            record_provider_attempt(
+                name, _model_for(name), duration_seconds=time.monotonic() - started,
+                outcome="failed", failure_reason=reason,
+                resource_failure=resource_failure,
+            )
+            logger.warning(
+                "LLM provider failed: provider=%s reason=%s resource_failure=%s",
+                name, reason, resource_failure or "none",
+            )
+            raise
+        except Exception as error:
+            reason, resource_failure = classify_provider_error(error)
+            record_provider_attempt(
+                name, _model_for(name), duration_seconds=time.monotonic() - started,
+                outcome="failed", failure_reason=reason,
+                resource_failure=resource_failure,
+            )
+            logger.warning(
+                "LLM provider failed: provider=%s reason=%s resource_failure=%s",
+                name, reason, resource_failure or "none",
+            )
+            raise ProviderExecutionError(
+                reason, resource_failure=resource_failure
+            ) from error
+        record_provider_attempt(
+            name, _model_for(name), duration_seconds=time.monotonic() - started,
+            outcome="succeeded",
+        )
+        return result
 
-            return call_provider(fallback)
+    if provider is not None:
+        selected = provider.strip().lower()
+        if selected not in PROVIDERS:
+            raise ValueError(f"Unsupported LLM provider: {selected}")
+        if selected not in allowed:
+            raise ValueError(f"Provider '{selected}' is not allowed for this agent")
+        ensure_privacy_allowed(selected)
+        return invoke(selected)
 
-        except Exception as fallback_error:
+    privacy_allowed = tuple(
+        name for name in allowed
+        if _provider_allowed_for_privacy(
+            name, privacy_classification, allow_cloud_processing
+        )
+    )
+    if not privacy_allowed:
+        raise ProviderExecutionError("privacy_policy_no_provider_available")
 
-            raise RuntimeError(
-                "Both LLM providers failed. "
-                f"Primary error: {primary_error}. "
-                f"Fallback error: {fallback_error}"
-            ) from fallback_error
+    primary = PRIMARY_PROVIDER if PRIMARY_PROVIDER in privacy_allowed else privacy_allowed[0]
+    if PRIMARY_PROVIDER in allowed and PRIMARY_PROVIDER not in privacy_allowed:
+        record_fallback_reason("cloud_processing_not_authorized")
+    fallback = FALLBACK_PROVIDER if FALLBACK_PROVIDER in privacy_allowed else next(
+        (name for name in privacy_allowed if name != primary), primary
+    )
+    order = [primary]
+    if fallback != primary:
+        order.append(fallback)
+
+    last_error = None
+    for index, name in enumerate(order):
+        try:
+            return invoke(name)
+        except ProviderExecutionError as error:
+            last_error = error
+            if index + 1 < len(order):
+                record_fallback_reason(error.reason)
+                logger.info(
+                    "Falling back between configured providers: from=%s to=%s reason=%s",
+                    name, order[index + 1], error.reason,
+                )
+    if last_error is not None:
+        if len(order) > 1:
+            raise ProviderExecutionError(
+                last_error.reason,
+                resource_failure=last_error.resource_failure,
+                message=f"Both LLM providers failed: {last_error.reason}",
+            )
+        raise last_error
+    raise ProviderExecutionError("no_provider_attempted")
 
 
 def check_llm_connection():
-
+    """Probe Ollama only when this diagnostic endpoint is explicitly called."""
     try:
+        ollama = _ollama_module()
         result = ollama.list()
-
+        available_models = [model.model for model in result.models]
+        model_available = any(
+            model_name.split(":", 1)[0] == OLLAMA_MODEL.split(":", 1)[0]
+            and (":" not in OLLAMA_MODEL or model_name == OLLAMA_MODEL)
+            for model_name in available_models
+        )
         return {
             "connected": True,
             "model": OLLAMA_MODEL,
-            "available_models": [
-                model.model for model in result.models
-            ],
+            "model_available": model_available,
+            "available_models": available_models,
             "primary_provider": PRIMARY_PROVIDER,
             "fallback_provider": FALLBACK_PROVIDER,
             "gemini_model": GEMINI_MODEL,
-            "gemini_key_configured": bool(
-                os.getenv("GEMINI_API_KEY")
-            )
+            "gemini_key_configured": bool(os.getenv("GEMINI_API_KEY")),
         }
-
     except Exception as error:
-
+        reason, _ = classify_provider_error(error)
         return {
             "connected": False,
-            "error": str(error),
+            "model_available": False,
+            "error_category": reason,
             "primary_provider": PRIMARY_PROVIDER,
             "fallback_provider": FALLBACK_PROVIDER,
-            "gemini_key_configured": bool(
-                os.getenv("GEMINI_API_KEY")
-            )
+            "gemini_key_configured": bool(os.getenv("GEMINI_API_KEY")),
         }
-
