@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 import hmac
 import ipaddress
 import logging
@@ -366,3 +366,36 @@ def submit_application(application_id: str, request: SubmissionRequest):
         raise HTTPException(status_code=403, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+from app.services.run_report_service import RunReportService, sanitize_log_message
+from app.services.quota_governor import QuotaGovernor
+
+run_report_service = RunReportService()
+quota_governor = QuotaGovernor()
+
+
+@app.get("/api/runs/{run_id}")
+def get_run_report(run_id: str):
+    report = run_report_service.get_run_report(run_id)
+    if report.get("status") == "not_found" and not report.get("total_calls"):
+        raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
+    return report
+
+
+@app.get("/api/system/quota-status")
+def get_quota_status():
+    limits = quota_governor._limits.get("gemini") if hasattr(quota_governor, "_limits") else None
+    return {
+        "status": "operational",
+        "cloud_enabled": bool(os.getenv("GEMINI_API_KEY")),
+        "limits": {
+            "gemini": {
+                "rpm": getattr(limits, "rpm", 15) if limits else 15,
+                "tpm": getattr(limits, "tpm", 1000000) if limits else 1000000,
+                "rpd": getattr(limits, "rpd", 1500) if limits else 1500,
+            }
+        },
+    }
+
+

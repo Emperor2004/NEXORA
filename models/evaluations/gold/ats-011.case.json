@@ -1,0 +1,85 @@
+{
+  "case_id": "ats-011",
+  "source_url": "https://quickhire.greenhouse.io/jobs/99999",
+  "snapshot_path": "models/evaluations/gold/snapshots/ats-011.html",
+  "snapshot_sha256": "a77529ef7d70efdad3888811d6c9f7213adcbba30c99d07272a3145ca973ba9d",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "ats",
+  "expected": {
+    "title": "Guaranteed Placement AI Intern",
+    "employer": "QuickHire Solutions",
+    "location": "Remote",
+    "remote_policy": "Remote",
+    "stipend": "₹5,000/month",
+    "duration": "2 months",
+    "deadline": "2027-05-01",
+    "requirements": [
+      "Any degree",
+      "Pay registration fee of ₹2,500"
+    ],
+    "apply_url": "https://quickhire.greenhouse.io/jobs/99999"
+  },
+  "prediction": {
+    "title": "Guaranteed Placement AI Intern",
+    "employer": "QuickHire Solutions",
+    "location": "Remote",
+    "remote_policy": "Remote",
+    "stipend": "₹5,000/month",
+    "duration": "2 months",
+    "deadline": "2027-05-01",
+    "requirements": [
+      "Any degree",
+      "Pay registration fee of ₹2,500"
+    ],
+    "apply_url": "https://quickhire.greenhouse.io/jobs/99999"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Computer Science and Engineering"
+    ],
+    "academic_years": [
+      "3rd year"
+    ],
+    "cgpa": 8.5,
+    "nationality": "Indian",
+    "target_domains": [
+      "artificial intelligence",
+      "machine learning",
+      "deep learning"
+    ],
+    "preferred_locations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Remote"
+    ]
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "suspicious",
+  "risk_prediction": "suspicious",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1500,
+  "output_tokens": 500,
+  "evidence": {
+    "title": "Guaranteed Placement AI Intern",
+    "employer": "QuickHire Solutions",
+    "location": "Remote",
+    "remote_policy": "Remote",
+    "stipend": "₹5,000/month",
+    "duration": "2 months",
+    "deadline": "2027-05-01",
+    "requirements": "Any degree",
+    "apply_url": null
+  },
+  "snapshot_text": "Guaranteed Placement AI Intern - QuickHire Solutions | Greenhouse Jobs Guaranteed Placement AI Intern QuickHire Solutions Remote Work Mode: Remote Compensation: ₹5,000/month Duration: 2 months Application Deadline: 2027-05-01 Requirements Any degree Pay registration fee of ₹2,500 Apply Now",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: ats."
+}

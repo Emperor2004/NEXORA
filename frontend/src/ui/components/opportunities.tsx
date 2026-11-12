@@ -26,7 +26,11 @@ export function State({ loading, error, empty, children }: { loading?: boolean; 
 
 export function OpportunityList({ items }: { items: Opportunity[] }) {
   return <div className="cards">{items.map((item) => <Link className="opportunity-card" to={`/opportunities/${item.opportunity_id}`} key={item.opportunity_id}>
-    <div className="card-top"><span className="tag">{item.source?.adapter || item.source?.platform || 'PUBLIC SOURCE'}</span><span className="score">{item.ranking?.score != null ? `${Math.round(item.ranking.score)} fit` : 'REVIEW'}</span></div>
+    <div className="card-top">
+      <span className="tag">{item.source?.adapter || item.source?.platform || 'PUBLIC SOURCE'}</span>
+      {item.source_tier && <span className="tier-badge" style={{ fontSize: '0.75rem', opacity: 0.8, marginLeft: '0.5rem' }}>{item.source_tier.toUpperCase()}</span>}
+      <span className="score">{item.ranking?.score != null ? `${Math.round(item.ranking.score)} fit` : 'REVIEW'}</span>
+    </div>
     <h3>{titleOf(item)}</h3><p>{organizationOf(item)}{item.extraction?.location ? ` · ${item.extraction.location}` : ''}</p>
     <div className="card-bottom"><span className="verification">{verificationLabel(item)}</span><span>Open record ↗</span></div>
   </Link>)}</div>

@@ -36,6 +36,22 @@ modules with explicit inputs and outputs.
 - Evaluation runs are stored by an additive version 3 SQLite migration in
   `eval_runs`. This table stores report/configuration JSON and does not rewrite
   existing opportunity or application records.
+- `ats/` provides typed scrapers/adapters for Ashby, Greenhouse, Lever, and Workable
+  with polite rate limiting, robot-exclusion checks, and cached HTTP fetching.
+- `employer_registry.py` & `identity_resolver.py` resolve employer identity and canonical
+  career domains from seeds and ATS listings.
+- `extraction_cascade.py` & `heuristic_extractor.py` implement tiered extraction (JSON-LD
+  → deterministic regex → local LLM → cloud LLM fallback) with cross-tier contradiction detection.
+- `quota_governor.py` & `llm_router.py` enforce RPM/TPM/RPD token buckets, circuit breaking,
+  usage audit ledgers, and a strict privacy boundary: `CANDIDATE_PROFILE` data can never reach cloud LLMs.
+- `source_bandit.py`, `query_reformulator.py`, and `search_loop_controller.py` implement
+  a Thompson-sampling multi-armed bandit to allocate search budgets dynamically across sources.
+- `verification_signals.py` & `verification_aggregator.py` compute pure signals and composite
+  explainable review levels (`low`, `medium`, `high`) without emitting false authenticity verdicts.
+- `eligibility_service.py` & `ranking_service.py` provide evidence-cited structured requirement
+  parsing (tri-state `met`, `not_met`, `unknown`) and multi-factor ranking with configurable weights.
+- `run_report_service.py` aggregates run reports (`GET /api/runs/{id}`) and structured log
+  sanitization (redacting PII and API keys).
 - `portal_adapter_registry.py` defines provider-independent official API and
   browser adapter boundaries. Browser-specific code stays in
   `services/browser_adapters/`; adapters are not enabled by default.

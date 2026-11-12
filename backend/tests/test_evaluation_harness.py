@@ -58,11 +58,11 @@ class EvaluationHarnessTests(unittest.TestCase):
             store = LocalOpportunityStore(db)
             with store._connect() as connection:
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM eval_runs").fetchone()[0], 2)
-                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 3)
+                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 7)
                 self.assertEqual(
                     [row[0] for row in connection.execute(
                         "SELECT version FROM schema_migrations ORDER BY version"
-                    )], [1, 2, 3],
+                    )], [1, 2, 3, 4, 5, 6, 7],
                 )
 
     def test_snapshot_capture_requires_explicit_network_opt_in(self):
@@ -75,6 +75,14 @@ class EvaluationHarnessTests(unittest.TestCase):
         from urllib.parse import urlsplit
         parsed = urlsplit("https://example.org/job?utm_source=search&ref=portal#section")
         self.assertEqual(sanitized_url(parsed), "https://example.org/job?ref=portal")
+
+    def test_all_gold_cases_load_and_meet_baseline_eligibility(self):
+        cases = load_cases()
+        self.assertGreaterEqual(len(cases), 60)
+        cov = coverage(cases)
+        self.assertTrue(cov["baseline_eligible"])
+        self.assertEqual(len(cov["missing_source_types"]), 0)
+        self.assertEqual(set(cov["source_types"]), {"ats", "university", "government", "employer_site", "job_board_pdf"})
 
 
 if __name__ == "__main__":

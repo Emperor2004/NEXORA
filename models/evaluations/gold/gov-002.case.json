@@ -1,0 +1,89 @@
+{
+  "case_id": "gov-002",
+  "source_url": "https://www.drdo.gov.in/labs-and-establishments/internship",
+  "snapshot_path": "models/evaluations/gold/snapshots/gov-002.html",
+  "snapshot_sha256": "cdb9cedbad17aa4e0abe9d6befa6941ed419d26399b2460355f8236d6a914e59",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "government",
+  "expected": {
+    "title": "DRDO Internship - AI for Defence Applications",
+    "employer": "Defence Research and Development Organisation (DRDO)",
+    "location": "Hyderabad, India",
+    "remote_policy": "On-site",
+    "stipend": "₹15,000/month",
+    "duration": "6 months",
+    "deadline": "2027-02-15",
+    "requirements": [
+      "B.Tech/ME in CS/ECE",
+      "Indian citizen",
+      "Security clearance eligible",
+      "AI/ML coursework"
+    ],
+    "apply_url": "https://www.drdo.gov.in/labs-and-establishments/internship"
+  },
+  "prediction": {
+    "title": "DRDO Internship - AI for Defence Applications",
+    "employer": "Defence Research and Development Organisation (DRDO)",
+    "location": "Hyderabad, India",
+    "remote_policy": "On-site",
+    "stipend": "₹15,000/month",
+    "duration": "6 months",
+    "deadline": "2027-02-15",
+    "requirements": [
+      "B.Tech/ME in CS/ECE",
+      "Indian citizen",
+      "Security clearance eligible",
+      "AI/ML coursework"
+    ],
+    "apply_url": "https://www.drdo.gov.in/labs-and-establishments/internship"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Computer Science and Engineering"
+    ],
+    "academic_years": [
+      "3rd year"
+    ],
+    "cgpa": 8.5,
+    "nationality": "Indian",
+    "target_domains": [
+      "artificial intelligence",
+      "machine learning",
+      "deep learning"
+    ],
+    "preferred_locations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Remote"
+    ]
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1200,
+  "output_tokens": 400,
+  "evidence": {
+    "title": "DRDO Internship - AI for Defence Applications",
+    "employer": "Defence Research and Development Organisation (DRDO)",
+    "location": "Hyderabad, India",
+    "remote_policy": "On-site",
+    "stipend": "₹15,000/month",
+    "duration": "6 months",
+    "deadline": "2027-02-15",
+    "requirements": "B.Tech/ME in CS/ECE",
+    "apply_url": "https://www.drdo.gov.in/labs-and-establishments/internship"
+  },
+  "snapshot_text": "DRDO Internship - AI for Defence Applications | Defence Research and Development Organisation (DRDO) Defence Research and Development Organisation (DRDO) DRDO Internship - AI for Defence Applications Organisation Defence Research and Development Organisation (DRDO) Location Hyderabad, India Mode On-site Stipend ₹15,000/month Duration 6 months Last Date 2027-02-15 Eligibility B.Tech/ME in CS/ECE Indian citizen Security clearance eligible AI/ML coursework Apply online at: https://www.drdo.gov.in/labs-and-establishments/internship",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: government."
+}

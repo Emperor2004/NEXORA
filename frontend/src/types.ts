@@ -8,6 +8,26 @@ export type Opportunity = {
   fraud_risk?: Record<string, any>
   eligibility?: Record<string, any>
   ranking?: Record<string, any>
+  source_tier?: string
+}
+
+export type RunReport = {
+  run_id: string
+  status: string
+  calls_by_tier: Record<string, number>
+  tokens_by_tier: Record<string, number>
+  cache_hits: number
+  deferred_tasks: number
+  total_calls: number
+  source_outcomes: Array<{ source: string; yield: number; rounds: number; last_error?: string }>
+}
+
+export type QuotaStatus = {
+  status: string
+  cloud_enabled: boolean
+  limits: {
+    gemini: { rpm: number; tpm: number; rpd: number }
+  }
 }
 export type Application = {
   id: string

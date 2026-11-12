@@ -1,0 +1,87 @@
+{
+  "case_id": "emp-013",
+  "source_url": "https://www.samsung.com/in/aboutsamsung/careers/prism/",
+  "snapshot_path": "models/evaluations/gold/snapshots/emp-013.html",
+  "snapshot_sha256": "c8d624aecf5b2064468525de3e0a41694d3b415f423ae141225956adb3ff38a5",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "employer_site",
+  "expected": {
+    "title": "Samsung PRISM Research Intern",
+    "employer": "Samsung R&D Institute India",
+    "location": "Bengaluru, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹15,000/month",
+    "duration": "5 months",
+    "deadline": "2027-01-20",
+    "requirements": [
+      "B.Tech/MS student",
+      "Deep learning knowledge",
+      "Project proposal required"
+    ],
+    "apply_url": "https://www.samsung.com/in/aboutsamsung/careers/prism/"
+  },
+  "prediction": {
+    "title": "Samsung PRISM Research Intern",
+    "employer": "Samsung R&D Institute India",
+    "location": "Bengaluru, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹15,000/month",
+    "duration": "5 months",
+    "deadline": "2027-01-20",
+    "requirements": [
+      "B.Tech/MS student",
+      "Deep learning knowledge",
+      "Project proposal required"
+    ],
+    "apply_url": "https://www.samsung.com/in/aboutsamsung/careers/prism/"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Computer Science and Engineering"
+    ],
+    "academic_years": [
+      "3rd year"
+    ],
+    "cgpa": 8.5,
+    "nationality": "Indian",
+    "target_domains": [
+      "artificial intelligence",
+      "machine learning",
+      "deep learning"
+    ],
+    "preferred_locations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Remote"
+    ]
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1800,
+  "output_tokens": 600,
+  "evidence": {
+    "title": "Samsung PRISM Research Intern",
+    "employer": "Samsung R&D Institute India",
+    "location": "Bengaluru, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹15,000/month",
+    "duration": "5 months",
+    "deadline": "2027-01-20",
+    "requirements": "B.Tech/MS student",
+    "apply_url": null
+  },
+  "snapshot_text": "Samsung PRISM Research Intern | Samsung R&D Institute India Careers Samsung R&D Institute India &gt; Careers &gt; Internships Samsung PRISM Research Intern Samsung R&D Institute India Bengaluru, India Hybrid ₹15,000/month Duration: 5 months Apply by: 2027-01-20 Minimum Qualifications B.Tech/MS student Deep learning knowledge Project proposal required Apply for this role",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: employer_site."
+}

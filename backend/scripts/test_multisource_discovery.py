@@ -13,7 +13,7 @@ def test_all_requested_sources_have_adapters():
     keys = {adapter.key for adapter in SOURCE_ADAPTERS}
     assert keys == {
         "government", "research", "universities", "company_careers",
-        "internshala", "indeed", "naukri", "foundit", "wellfound", "linkedin",
+        "internshala", "indeed", "unstop", "naukri", "foundit", "wellfound", "linkedin",
     }
     queries = build_source_queries("AI internship India")
     assert len(queries) == len(SOURCE_ADAPTERS)

@@ -1,0 +1,97 @@
+# Seed employers registry for deterministic ATS feed polling & company career sites
+# Frontier Labs & Major AI Employers
+- name: "OpenAI"
+  canonical_domain: "openai.com"
+  ats_type: "greenhouse"
+  ats_token: "openai"
+
+- name: "Anthropic"
+  canonical_domain: "anthropic.com"
+  ats_type: "lever"
+  ats_token: "anthropic"
+
+- name: "Google"
+  canonical_domain: "google.com"
+  ats_type: "custom"
+  ats_token: "google"
+
+- name: "Microsoft"
+  canonical_domain: "microsoft.com"
+  ats_type: "custom"
+  ats_token: "microsoft"
+
+- name: "Amazon"
+  canonical_domain: "amazon.jobs"
+  ats_type: "custom"
+  ats_token: "amazon"
+
+- name: "Meta"
+  canonical_domain: "metacareers.com"
+  ats_type: "custom"
+  ats_token: "meta"
+
+- name: "NVIDIA"
+  canonical_domain: "nvidia.com"
+  ats_type: "workday"
+  ats_token: "nvidia"
+
+- name: "Apple"
+  canonical_domain: "apple.com"
+  ats_type: "custom"
+  ats_token: "apple"
+
+- name: "Netflix"
+  canonical_domain: "netflix.com"
+  ats_type: "custom"
+  ats_token: "netflix"
+
+# Trusted AI Scale-ups & High-Yield AI Startups
+- name: "Perplexity"
+  canonical_domain: "perplexity.ai"
+  ats_type: "ashby"
+  ats_token: "perplexity"
+
+- name: "Scale AI"
+  canonical_domain: "scale.com"
+  ats_type: "greenhouse"
+  ats_token: "scaleai"
+
+- name: "Mistral AI"
+  canonical_domain: "mistral.ai"
+  ats_type: "lever"
+  ats_token: "mistral"
+
+- name: "Cohere"
+  canonical_domain: "cohere.com"
+  ats_type: "lever"
+  ats_token: "cohere"
+
+- name: "Hugging Face"
+  canonical_domain: "huggingface.co"
+  ats_type: "workable"
+  ats_token: "huggingface"
+
+- name: "Figma"
+  canonical_domain: "figma.com"
+  ats_type: "greenhouse"
+  ats_token: "figma"
+
+- name: "Weights & Biases"
+  canonical_domain: "wandb.ai"
+  ats_type: "greenhouse"
+  ats_token: "wandb"
+
+- name: "Character.ai"
+  canonical_domain: "character.ai"
+  ats_type: "ashby"
+  ats_token: "characterai"
+
+- name: "Runway"
+  canonical_domain: "runwayml.com"
+  ats_type: "greenhouse"
+  ats_token: "runwayml"
+
+- name: "Together AI"
+  canonical_domain: "together.ai"
+  ats_type: "ashby"
+  ats_token: "togetherai"

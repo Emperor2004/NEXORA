@@ -28,6 +28,7 @@ SOURCE_ADAPTERS = (
     SourceAdapter("company_careers", "Company career pages", 'internship "careers" official company', "company_careers", 2),
     SourceAdapter("internshala", "Internshala", "site:internshala.com/internship", "job_board", 3),
     SourceAdapter("indeed", "Indeed", "site:in.indeed.com/viewjob OR site:indeed.com/viewjob", "job_board", 3),
+    SourceAdapter("unstop", "Unstop", "site:unstop.com/internships", "job_board", 3),
     SourceAdapter("naukri", "Naukri", "site:naukri.com/internship-jobs", "job_board", 3),
     SourceAdapter("foundit", "Foundit", "site:foundit.in internship", "job_board", 3),
     SourceAdapter("wellfound", "Wellfound", "site:wellfound.com/jobs internship", "job_board", 3),
@@ -37,6 +38,7 @@ SOURCE_ADAPTERS = (
 _SOURCE_HOSTS = {
     "internshala.com": "internshala",
     "indeed.com": "indeed",
+    "unstop.com": "unstop",
     "naukri.com": "naukri",
     "foundit.in": "foundit",
     "wellfound.com": "wellfound",

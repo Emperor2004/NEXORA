@@ -1,0 +1,85 @@
+{
+  "case_id": "ats-012",
+  "source_url": "https://retiredtech.greenhouse.io/jobs/00001",
+  "snapshot_path": "models/evaluations/gold/snapshots/ats-012.html",
+  "snapshot_sha256": "b715b4b435e538dd9a7932c91893321d61905a2f3a62c5d8bff4919a3e7e3ed7",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "ats",
+  "expected": {
+    "title": "AI Intern - Closed Position",
+    "employer": "RetiredTech Corp",
+    "location": "Delhi, India",
+    "remote_policy": "On-site",
+    "stipend": "₹30,000/month",
+    "duration": "3 months",
+    "deadline": "2026-06-01",
+    "requirements": [
+      "B.Tech CS",
+      "Python"
+    ],
+    "apply_url": "https://retiredtech.greenhouse.io/jobs/00001"
+  },
+  "prediction": {
+    "title": "AI Intern - Closed Position",
+    "employer": "RetiredTech Corp",
+    "location": "Delhi, India",
+    "remote_policy": "On-site",
+    "stipend": "₹30,000/month",
+    "duration": "3 months",
+    "deadline": "2026-06-01",
+    "requirements": [
+      "B.Tech CS",
+      "Python"
+    ],
+    "apply_url": "https://retiredtech.greenhouse.io/jobs/00001"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Computer Science and Engineering"
+    ],
+    "academic_years": [
+      "3rd year"
+    ],
+    "cgpa": 8.5,
+    "nationality": "Indian",
+    "target_domains": [
+      "artificial intelligence",
+      "machine learning",
+      "deep learning"
+    ],
+    "preferred_locations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Remote"
+    ]
+  },
+  "is_open_label": false,
+  "is_open_prediction": false,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1500,
+  "output_tokens": 500,
+  "evidence": {
+    "title": "AI Intern - Closed Position",
+    "employer": "RetiredTech Corp",
+    "location": "Delhi, India",
+    "remote_policy": "On-site",
+    "stipend": "₹30,000/month",
+    "duration": "3 months",
+    "deadline": "2026-06-01",
+    "requirements": "B.Tech CS",
+    "apply_url": null
+  },
+  "snapshot_text": "AI Intern - Closed Position - RetiredTech Corp | Greenhouse Jobs AI Intern - Closed Position RetiredTech Corp Delhi, India Work Mode: On-site Compensation: ₹30,000/month Duration: 3 months Application Deadline: 2026-06-01 Requirements B.Tech CS Python Apply Now",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: ats."
+}

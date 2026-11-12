@@ -1,0 +1,36 @@
+# Task -> Tier -> Provider routing and privacy classification policy
+schema_version: 1
+
+data_classes:
+  PUBLIC_VACANCY:
+    description: "Public posting text and retrieved vacancy announcements"
+    allowed_providers: [gemini, ollama]
+    requires_consent: false
+
+  USER_BRIEF:
+    description: "Search brief text typed by the candidate"
+    allowed_providers: [ollama]
+    cloud_permitted_with_flag: true
+
+  CANDIDATE_PROFILE:
+    description: "Confirmed candidate qualifications, GPA, education, and resume facts"
+    allowed_providers: []  # Never routed to cloud under any circumstance
+    local_permitted_with_flag: "NEXORA_LOCAL_PROFILE_LLM"
+    cloud_permitted: false
+
+routing:
+  opportunity_extraction:
+    primary_tier: "t1_t2_deterministic"
+    escalation_tier: "t3_local"
+    cloud_escalation_tier: "t4_cloud"
+    data_class: "PUBLIC_VACANCY"
+
+  discovery_planning:
+    primary_tier: "t3_local"
+    cloud_escalation_tier: "t4_cloud"
+    data_class: "USER_BRIEF"
+
+  candidate_eligibility:
+    primary_tier: "deterministic"
+    data_class: "CANDIDATE_PROFILE"
+

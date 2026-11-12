@@ -26,7 +26,7 @@ APPLICATION_TRANSITIONS = {
     "withdrawn": set(),
 }
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 7
 MIGRATIONS = {
     1: (
         """CREATE TABLE IF NOT EXISTS opportunities (
@@ -162,6 +162,34 @@ class LocalOpportunityStore:
                 next_version = version + 1
                 if next_version == 3:
                     migration_path = Path(__file__).with_name("migrations") / "003_eval_runs.sql"
+                    migration_sql = migration_path.read_text(encoding="utf-8")
+                    migration = tuple(statement.strip() for statement in migration_sql.split(";")
+                                      if statement.strip())
+                    migration_name = migration_path.name
+                    checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                elif next_version == 4:
+                    migration_path = Path(__file__).with_name("migrations") / "004_phase1_tables.sql"
+                    migration_sql = migration_path.read_text(encoding="utf-8")
+                    migration = tuple(statement.strip() for statement in migration_sql.split(";")
+                                      if statement.strip())
+                    migration_name = migration_path.name
+                    checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                elif next_version == 5:
+                    migration_path = Path(__file__).with_name("migrations") / "005_extraction_cache.sql"
+                    migration_sql = migration_path.read_text(encoding="utf-8")
+                    migration = tuple(statement.strip() for statement in migration_sql.split(";")
+                                      if statement.strip())
+                    migration_name = migration_path.name
+                    checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                elif next_version == 6:
+                    migration_path = Path(__file__).with_name("migrations") / "006_phase3_tables.sql"
+                    migration_sql = migration_path.read_text(encoding="utf-8")
+                    migration = tuple(statement.strip() for statement in migration_sql.split(";")
+                                      if statement.strip())
+                    migration_name = migration_path.name
+                    checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                elif next_version == 7:
+                    migration_path = Path(__file__).with_name("migrations") / "007_source_stats.sql"
                     migration_sql = migration_path.read_text(encoding="utf-8")
                     migration = tuple(statement.strip() for statement in migration_sql.split(";")
                                       if statement.strip())

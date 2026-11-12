@@ -1,0 +1,162 @@
+# Calibration: Synthetic pairwise preferences for ranking validation
+# Each entry: two opportunity IDs and the preferred one.
+# Used by calibrate_ranking.py to measure pairwise ordering accuracy.
+
+profiles:
+  - id: "profile_cse_ai"
+    degrees: ["B.Tech"]
+    branches: ["Computer Science"]
+    academic_years: ["3rd Year"]
+    cgpa: 8.5
+    nationality: "Indian"
+    target_domains: ["artificial intelligence", "machine learning"]
+    preferred_locations: ["Bangalore", "Remote"]
+    skills: ["python", "pytorch", "tensorflow", "nlp"]
+
+pairs:
+  # Eligible + high relevance > eligible + low relevance
+  - preferred: "google_ai_intern"
+    other: "generic_office_intern"
+    reason: "AI internship at known employer with stipend beats generic office role"
+
+  # High stipend > low stipend (other things equal)
+  - preferred: "well_paid_ml_role"
+    other: "unpaid_ml_role"
+    reason: "Paid ML role preferred over unpaid ML role"
+
+  # Eligible > ineligible
+  - preferred: "eligible_role"
+    other: "ineligible_role"
+    reason: "Eligible opportunity always preferred over ineligible"
+
+  # Imminent deadline > distant deadline (for otherwise identical)
+  - preferred: "urgent_role"
+    other: "distant_role"
+    reason: "Urgency should not lower rank; upcoming deadlines need attention"
+
+  # Verified source > unverified source
+  - preferred: "verified_source_role"
+    other: "unverified_source_role"
+    reason: "Verified employer domain preferred over unverified"
+
+opportunities:
+  google_ai_intern:
+    opportunity_title: "AI Research Intern"
+    organization: "Google DeepMind"
+    location: "Bangalore"
+    stipend: "₹80,000/month"
+    deadline: "2027-01-15"
+    application_url: "https://careers.google.com/jobs/ai-intern"
+    duration: "3 months"
+    research_areas: ["artificial intelligence", "deep learning"]
+    required_skills: ["python", "pytorch"]
+    eligible_degrees: ["B.Tech", "M.Tech"]
+    eligible_branches: ["Computer Science", "AI"]
+
+  generic_office_intern:
+    opportunity_title: "Office Administration Intern"
+    organization: "Local Corp"
+    location: "Delhi"
+    stipend: "₹5,000/month"
+    deadline: "2027-03-01"
+    application_url: "https://localcorp.com/apply"
+    duration: "2 months"
+    research_areas: []
+    required_skills: ["ms office"]
+
+  well_paid_ml_role:
+    opportunity_title: "ML Engineer Intern"
+    organization: "NVIDIA"
+    location: "Bangalore"
+    stipend: "₹100,000/month"
+    deadline: "2027-02-01"
+    application_url: "https://nvidia.com/careers/ml-intern"
+    duration: "6 months"
+    research_areas: ["machine learning"]
+    required_skills: ["python", "cuda"]
+    eligible_degrees: ["B.Tech"]
+    eligible_branches: ["Computer Science"]
+
+  unpaid_ml_role:
+    opportunity_title: "ML Research Intern"
+    organization: "AI Startup"
+    location: "Remote"
+    stipend: ""
+    deadline: "2027-02-01"
+    application_url: "https://aistartup.com/apply"
+    duration: "3 months"
+    research_areas: ["machine learning"]
+    required_skills: ["python"]
+    eligible_degrees: ["B.Tech"]
+    eligible_branches: ["Computer Science"]
+
+  eligible_role:
+    opportunity_title: "Software Intern"
+    organization: "Microsoft"
+    location: "Hyderabad"
+    stipend: "₹50,000/month"
+    deadline: "2027-02-15"
+    application_url: "https://careers.microsoft.com/intern"
+    duration: "3 months"
+    eligible_degrees: ["B.Tech"]
+    eligible_branches: ["Computer Science"]
+
+  ineligible_role:
+    opportunity_title: "PhD Research Fellow"
+    organization: "MIT"
+    location: "Cambridge, MA"
+    stipend: "$3,000/month"
+    deadline: "2027-02-15"
+    application_url: "https://mit.edu/apply"
+    duration: "12 months"
+    eligible_degrees: ["PhD"]
+    eligible_branches: ["Physics"]
+
+  urgent_role:
+    opportunity_title: "AI Intern"
+    organization: "Anthropic"
+    location: "Remote"
+    stipend: "₹60,000/month"
+    deadline: "2026-11-20"
+    application_url: "https://anthropic.com/careers/intern"
+    duration: "3 months"
+    research_areas: ["artificial intelligence"]
+    eligible_degrees: ["B.Tech"]
+    eligible_branches: ["Computer Science"]
+
+  distant_role:
+    opportunity_title: "AI Intern"
+    organization: "Anthropic"
+    location: "Remote"
+    stipend: "₹60,000/month"
+    deadline: "2027-06-01"
+    application_url: "https://anthropic.com/careers/intern"
+    duration: "3 months"
+    research_areas: ["artificial intelligence"]
+    eligible_degrees: ["B.Tech"]
+    eligible_branches: ["Computer Science"]
+
+  verified_source_role:
+    opportunity_title: "Data Science Intern"
+    organization: "Meta"
+    location: "Bangalore"
+    stipend: "₹70,000/month"
+    deadline: "2027-02-01"
+    application_url: "https://metacareers.com/jobs/ds-intern"
+    duration: "3 months"
+    research_areas: ["data science"]
+    eligible_degrees: ["B.Tech"]
+    eligible_branches: ["Computer Science"]
+
+  unverified_source_role:
+    opportunity_title: "Data Science Intern"
+    organization: "Unknown Corp"
+    location: "Bangalore"
+    stipend: "₹70,000/month"
+    deadline: "2027-02-01"
+    application_url: "https://shadyportal.xyz/apply"
+    duration: "3 months"
+    research_areas: ["data science"]
+    eligible_degrees: ["B.Tech"]
+    eligible_branches: ["Computer Science"]
+

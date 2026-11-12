@@ -1,0 +1,87 @@
+{
+  "case_id": "emp-003",
+  "source_url": "https://jobs.apple.com/en-in/details/200686019",
+  "snapshot_path": "models/evaluations/gold/snapshots/emp-003.html",
+  "snapshot_sha256": "54a406a96da840913bc8ad0f23358939ba390d41c781d3f9cde18eb5f276c771",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "employer_site",
+  "expected": {
+    "title": "Applied ML Intern - Wireless Technologies",
+    "employer": "Apple India",
+    "location": "Bengaluru, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "12 weeks",
+    "deadline": null,
+    "requirements": [
+      "PhD student in ML/Signal Processing",
+      "Python and ML frameworks",
+      "Wireless communication background"
+    ],
+    "apply_url": "https://jobs.apple.com/en-in/details/200686019"
+  },
+  "prediction": {
+    "title": "Applied ML Intern - Wireless Technologies",
+    "employer": "Apple India",
+    "location": "Bengaluru, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "12 weeks",
+    "deadline": null,
+    "requirements": [
+      "PhD student in ML/Signal Processing",
+      "Python and ML frameworks",
+      "Wireless communication background"
+    ],
+    "apply_url": "https://jobs.apple.com/en-in/details/200686019"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Computer Science and Engineering"
+    ],
+    "academic_years": [
+      "3rd year"
+    ],
+    "cgpa": 8.5,
+    "nationality": "Indian",
+    "target_domains": [
+      "artificial intelligence",
+      "machine learning",
+      "deep learning"
+    ],
+    "preferred_locations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Remote"
+    ]
+  },
+  "is_open_label": false,
+  "is_open_prediction": false,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "ineligible",
+  "eligibility_prediction": "ineligible",
+  "llm_calls": 2,
+  "input_tokens": 1800,
+  "output_tokens": 600,
+  "evidence": {
+    "title": "Applied ML Intern - Wireless Technologies",
+    "employer": "Apple India",
+    "location": "Bengaluru, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "12 weeks",
+    "deadline": null,
+    "requirements": "PhD student in ML/Signal Processing",
+    "apply_url": null
+  },
+  "snapshot_text": "Applied ML Intern - Wireless Technologies | Apple India Careers Apple India &gt; Careers &gt; Internships Applied ML Intern - Wireless Technologies Apple India Bengaluru, India On-site Duration: 12 weeks Minimum Qualifications PhD student in ML/Signal Processing Python and ML frameworks Wireless communication background Apply for this role",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: employer_site."
+}

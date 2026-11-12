@@ -1,0 +1,36 @@
+# Ranking feature weights — Phase 6
+# Each weight controls the maximum contribution of that factor.
+# Factors are normalized to [0, weight] before summing.
+
+eligibility:
+  weight: 30
+  description: "Tri-state eligibility match (eligible=30, needs_review=15, ineligible=0)"
+
+target_relevance:
+  weight: 20
+  description: "Domain/skill overlap with candidate target_domains"
+
+evidence_coverage:
+  weight: 15
+  description: "Fraction of populated fields with validated source evidence"
+
+field_completeness:
+  weight: 10
+  description: "Fraction of core fields (title, org, location, stipend, deadline, url, duration) populated"
+
+stipend_quality:
+  weight: 8
+  description: "Normalized stipend attractiveness (0=unpaid, 8=competitive)"
+
+deadline_urgency:
+  weight: 7
+  description: "Days until deadline: imminent=7, upcoming=5, distant=2, unknown=3"
+
+verification_level:
+  weight: 5
+  description: "Verification review level: low=5, medium=2.5, high=0"
+
+location_fit:
+  weight: 5
+  description: "Match against candidate preferred_locations"
+
