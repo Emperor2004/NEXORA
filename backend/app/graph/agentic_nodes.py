@@ -2,14 +2,16 @@
 
 from datetime import datetime, timezone
 import logging
+import re
 from uuid import uuid4
 
 from app.services.company_research_service import CompanyResearchService
 from app.services.opportunity_store import LocalOpportunityStore
 from app.services.query_reformulator import QueryReformulator
 from app.services.search_service import search_internships
+from app.services.source_adapters import build_source_queries
 from app.services.workflow_document_processor import WorkflowDocumentProcessor
-from app.services.workflow_planner import plan_discovery
+from app.services.workflow_planner import MAX_SEARCH_QUERIES, plan_discovery
 from app.services.workflow_result_builder import build_workflow_result
 from app.services.workflow_source_resolver import resolve_search_results
 
@@ -48,16 +50,63 @@ def _merge_search_reports(existing: dict, incoming: dict) -> dict:
     return merged
 
 
+def _build_fallback_plan(user_request: str, workflow_id: str, reason: str):
+    """Build a deterministic search plan when the LLM planner provider is unavailable."""
+    cleaned = re.sub(r"\s+", " ", user_request).strip()
+    stop_words = {"for", "and", "the", "with", "from", "that", "this", "into", "about", "looking"}
+    tokens = [
+        tok for tok in re.findall(r"[A-Za-z0-9+#.-]{3,}", cleaned)
+        if tok.lower() not in stop_words
+    ]
+    keywords = list(dict.fromkeys(tokens))[:6]
+    base_queries = [cleaned]
+    if "intern" not in cleaned.lower():
+        base_queries.append(f"{cleaned} internship")
+    base_queries.append(f"{cleaned} apply")
+
+    plan = {
+        "intent": cleaned,
+        "keywords": keywords,
+        "search_queries": base_queries,
+        "planning_mode": "deterministic_fallback",
+    }
+    intent = " ".join((cleaned, *keywords[:5])).strip()
+    source_queries = build_source_queries(intent)
+    planned_queries = [
+        {"query": q, "search_type": "text", "adapter": "fallback_planner"}
+        for q in base_queries
+    ]
+    queries = (planned_queries + source_queries)[:MAX_SEARCH_QUERIES]
+    planner_run = {
+        "agent_name": "discovery_planner",
+        "workflow_id": workflow_id,
+        "status": "fallback",
+        "fallback_reason": reason,
+    }
+    return plan, source_queries, queries, planner_run
+
+
 def plan_node(state):
     """Agentic planning node: turns user_request into a structured DiscoveryPlan & queries."""
     workflow_id = state.get("workflow_id") or str(uuid4())
     parent_task_id = state.get("parent_task_id") or str(uuid4())
-    plan, source_queries, queries, planner_run = plan_discovery(
-        state["user_request"],
-        workflow_id,
-        parent_task_id,
-        allow_cloud_processing=state.get("allow_cloud_processing", False),
-    )
+    try:
+        plan, source_queries, queries, planner_run = plan_discovery(
+            state["user_request"],
+            workflow_id,
+            parent_task_id,
+            allow_cloud_processing=state.get("allow_cloud_processing", False),
+        )
+    except RuntimeError as exc:
+        logger.warning(
+            "Discovery planner LLM unavailable (%s); using deterministic fallback plan.",
+            exc,
+        )
+        plan, source_queries, queries, planner_run = _build_fallback_plan(
+            state["user_request"],
+            workflow_id,
+            str(exc),
+        )
     seen_queries = []
     for q in queries:
         q_text = q.get("query", "") if isinstance(q, dict) else str(q)
