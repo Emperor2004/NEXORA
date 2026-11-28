@@ -29,8 +29,17 @@ def build_workflow_result(plan, source_queries, search_report,
         reverse=True,
     )
     non_individual = [item for item in processor.output_records if not item.get("ranking")]
+
+    search_mode = "live"
+    if not ranked and search_report.get("provider_status") == "offline_or_unreachable":
+        cached = processor.store.list_opportunities(limit=10, offset=0)
+        if cached:
+            ranked = cached
+            search_mode = "offline_cached"
+
     return {
         "plan": plan,
+        "search_mode": search_mode,
         "discovery_candidates": search_report.get("results", []),
         "retrieved_documents": processor.retrieved_documents,
         "search": {

@@ -33,6 +33,7 @@ export type WorkflowForm = z.infer<typeof workflowSchema>
 
 export type WorkflowResult = {
   workflow_status?: string
+  search_mode?: 'live' | 'offline_cached'
   opportunities?: Opportunity[]
   summary?: {
     sources_discovered?: number
@@ -306,6 +307,13 @@ export function DiscoverPage({ mutation }: { mutation: DiscoveryMutation }) {
                 <strong>{result.search.failed_queries ?? 0}</strong>
                 <span>searches failed</span>
               </div>
+            </div>
+          )}
+
+          {result.search_mode === 'offline_cached' && (
+            <div className="notice" role="status">
+              Live web search was unreachable (offline or provider limit). Showing
+              matching saved opportunities from your local library instead.
             </div>
           )}
 

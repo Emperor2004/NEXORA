@@ -257,8 +257,13 @@ def search_internships(
         source_adapter_counts[adapter_name] = source_adapter_counts.get(adapter_name, 0) + 1
         source_type_counts[source_type_name] = source_type_counts.get(source_type_name, 0) + 1
 
+    failed_count = sum(q["status"] == "error" for q in query_reports)
+    all_failed = len(query_reports) > 0 and failed_count == len(query_reports) and len(results) == 0
+
     return {
         "provider": "DDGS",
+        "provider_status": "offline_or_unreachable" if all_failed else "live",
+        "live_search_used": not all_failed,
         "search_types_used": sorted({q["search_type"] for q in query_reports}),
         "query_categories_used": sorted({q["adapter"] for q in query_reports}),
         "source_adapters_found": source_adapter_counts,
@@ -272,9 +277,7 @@ def search_internships(
         "empty_queries": sum(
             q["status"] == "no_results" for q in query_reports
         ),
-        "failed_queries": sum(
-            q["status"] == "error" for q in query_reports
-        ),
+        "failed_queries": failed_count,
         "total_unique_results": len(results),
         "query_reports": query_reports,
         "results": results,

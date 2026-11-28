@@ -1,14 +1,37 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api-client'
-import type { Application } from '../../types'
+import type { Application, Opportunity } from '../../types'
 import { OpportunityList, State, type OpportunityQuery } from '../components/opportunities'
 import { StatCard } from '../components/StatCard'
 
 export function DashboardPage({ opportunities }: { opportunities: OpportunityQuery }) {
+  const queryClient = useQueryClient()
+  const [liveStatus, setLiveStatus] = useState<string | null>(null)
   const applications = useQuery({
     queryKey: ['applications'],
     queryFn: () => api<{ applications: Application[] }>('/api/applications'),
+  })
+  const liveRefresh = useMutation({
+    mutationFn: () =>
+      api<{ opportunities?: Opportunity[]; search_mode?: string }>('/api/workflow/run', {
+        method: 'POST',
+        body: JSON.stringify({
+          user_request: 'Software engineering and research internships',
+          max_results: 5,
+          allow_cloud_processing: false,
+          candidate_profile: null,
+        }),
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+      setLiveStatus(
+        res.search_mode === 'offline_cached'
+          ? 'Live search unreachable — showing saved opportunities.'
+          : `Live search updated (${res.opportunities?.length ?? 0} found).`,
+      )
+    },
   })
   const items = opportunities.data?.opportunities || []
   const apps = applications.data?.applications || []
@@ -64,8 +87,30 @@ export function DashboardPage({ opportunities }: { opportunities: OpportunityQue
           <span className="eyebrow">RECENT FINDS</span>
           <h2>Opportunities</h2>
         </div>
-        <Link to="/opportunities">View all →</Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="button"
+            disabled={liveRefresh.isPending}
+            onClick={() => {
+              setLiveStatus(null)
+              liveRefresh.mutate()
+            }}
+          >
+            {liveRefresh.isPending ? 'Searching live…' : 'Refresh live ↗'}
+          </button>
+          <Link to="/opportunities">View all →</Link>
+        </div>
       </div>
+
+      {liveStatus && (
+        <div className="notice" role="status">
+          {liveStatus}
+        </div>
+      )}
+      {liveRefresh.error && (
+        <div className="notice error">{liveRefresh.error.message}</div>
+      )}
 
       <State
         loading={opportunities.isLoading}

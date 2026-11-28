@@ -15,10 +15,45 @@ import {
 } from '../components/opportunities'
 
 export function OpportunitiesPage() {
+  const queryClient = useQueryClient()
   const query = useOpportunities()
   const items = query.data?.opportunities || []
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState<'all' | 'corroborated' | 'review'>('all')
+  const [liveStatus, setLiveStatus] = useState<string | null>(null)
+
+  const liveSearch = useMutation({
+    mutationFn: (brief: string) =>
+      api<{ opportunities?: Opportunity[]; search_mode?: string }>('/api/workflow/run', {
+        method: 'POST',
+        body: JSON.stringify({
+          user_request: brief,
+          max_results: 5,
+          allow_cloud_processing: false,
+          candidate_profile: null,
+        }),
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+      if (res.search_mode === 'offline_cached') {
+        setLiveStatus('Live search unreachable — showing saved opportunities.')
+      } else {
+        setLiveStatus(`Live search completed (${res.opportunities?.length ?? 0} found).`)
+      }
+    },
+  })
+
+  const handleLiveSearch = () => {
+    const trimmed = searchTerm.trim()
+    const brief =
+      trimmed.length >= 10
+        ? trimmed
+        : trimmed
+          ? `Internships related to ${trimmed}`
+          : 'Software engineering and research internships'
+    setLiveStatus(null)
+    liveSearch.mutate(brief)
+  }
 
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
@@ -43,10 +78,29 @@ export function OpportunitiesPage() {
           <span className="eyebrow">YOUR LIBRARY</span>
           <h2>Opportunities</h2>
         </div>
-        <span className="muted">
-          {filtered.length} of {items.length} records
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <span className="muted">
+            {filtered.length} of {items.length} records
+          </span>
+          <button
+            type="button"
+            className="button primary"
+            disabled={liveSearch.isPending}
+            onClick={handleLiveSearch}
+          >
+            {liveSearch.isPending ? 'Searching live…' : 'Refresh live ↗'}
+          </button>
+        </div>
       </div>
+
+      {liveStatus && (
+        <div className="notice" role="status">
+          {liveStatus}
+        </div>
+      )}
+      {liveSearch.error && (
+        <div className="notice error">{liveSearch.error.message}</div>
+      )}
 
       {items.length > 0 && (
         <div className="toolbar">
