@@ -13,8 +13,49 @@ from app.services.search_service import normalize_url
 from app.services.verification_service import assess_verification
 from app.services.verification_aggregator import aggregate_verification
 from app.services.company_research_service import CompanyResearchService
-from app.services.extraction_cascade import ExtractionCascade
+from app.services.extraction_cascade import ExtractionCascade, to_extraction
 from app.services.workflow_matching import identity_for
+
+
+def _build_cascade_fallback_record(
+    *,
+    document: dict,
+    source_url: str,
+    title: str,
+    candidate_metadata: dict | None,
+    discovery_result: dict | None,
+) -> dict:
+    """Build an opportunity record using deterministic T1/T2 cascade when LLM extraction is unavailable."""
+    cascade = process_document_with_cascade(
+        raw_html=document.get("extracted_text", ""),
+        url=source_url,
+    )
+    fields = dict(cascade.get("fields") or {})
+    evidence = dict(cascade.get("evidence") or {})
+    meta = candidate_metadata or {}
+    discovery = discovery_result or {}
+
+    if not fields.get("title"):
+        fields["title"] = meta.get("candidate_title") or discovery.get("title") or title
+    if not fields.get("employer"):
+        domain = discovery.get("domain") or ""
+        fields["employer"] = meta.get("candidate_organization") or discovery.get("publisher") or domain
+    if not fields.get("location") and meta.get("candidate_location"):
+        fields["location"] = meta["candidate_location"]
+
+    extraction_obj = to_extraction(
+        {**fields, "evidence": evidence},
+        document_kind="individual_announcement",
+    )
+    return {
+        "source": {
+            "url": source_url,
+            "adapter": discovery.get("source_adapter", "web"),
+            "source_type": discovery.get("source_type", "other_domain"),
+            "official_domain": bool(discovery.get("official_domain", False)),
+        },
+        "extraction": extraction_obj.model_dump(mode="json"),
+    }
 
 
 def process_document_with_cascade(raw_html: str, url: str | None = None) -> dict:
@@ -127,8 +168,15 @@ class WorkflowDocumentProcessor:
             )
             self.agent_runs.append(result.model_dump(mode="json"))
             if result.status != "succeeded":
-                raise RuntimeError("Opportunity extraction agent did not return a valid record.")
-            record = result.structured_output
+                record = _build_cascade_fallback_record(
+                    document=document,
+                    source_url=source_url,
+                    title=title,
+                    candidate_metadata=candidate_metadata,
+                    discovery_result=discovery_result,
+                )
+            else:
+                record = result.structured_output
             discovery = discovery_result or {}
             record["source"].update({
                 "requested_url": url,

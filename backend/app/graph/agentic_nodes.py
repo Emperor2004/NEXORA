@@ -76,7 +76,7 @@ def _build_fallback_plan(user_request: str, workflow_id: str, reason: str):
         {"query": q, "search_type": "text", "adapter": "fallback_planner"}
         for q in base_queries
     ]
-    queries = (planned_queries + source_queries)[:MAX_SEARCH_QUERIES]
+    queries = (planned_queries + source_queries)[:min(6, MAX_SEARCH_QUERIES)]
     planner_run = {
         "agent_name": "discovery_planner",
         "workflow_id": workflow_id,
