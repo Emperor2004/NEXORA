@@ -2,6 +2,12 @@
 .env
 .env.*
 !.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
 
 # Python environments, bytecode, test and type-check caches
 .venv/
@@ -26,7 +32,6 @@ frontend/dist/
 frontend/.vite/
 frontend/coverage/
 frontend/*.tsbuildinfo
-frontend/.env.local
 frontend/.next/
 frontend/out/
 frontend/playwright-report/
@@ -38,6 +43,7 @@ frontend/test-results/
 /data/cache/
 /data/exports/
 /data/eval/
+/backend/data/*.db
 /backend/data/*.sqlite
 /backend/data/*.sqlite3
 /backend/data/*.sqlite3-shm
@@ -58,8 +64,10 @@ frontend/test-results/
 *.pth
 *.onnx
 
-# Logs and transient files
+# Logs, backups, and transient files
 *.log
+*.bak
+*.orig
 logs/
 tmp/
 temp/

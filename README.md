@@ -1,103 +1,83 @@
 # NEXORA
 
-NEXORA is an internship discovery and application research tool with cloud-first
-inference and an optional local model provider.
-It searches public sources, retrieves vacancy pages, extracts details with
-source evidence, assesses eligibility, ranks results, and tracks applications
-that a user chooses to manage.
+NEXORA is a local-first, evidence-gated internship discovery and application intelligence platform. It searches public sources, retrieves vacancy pages with SSRF/rebinding defenses, extracts structured details with source quotes, evaluates verification risk signals and conservative eligibility, ranks opportunities, and manages approval-gated applications through a React + TypeScript web interface.
 
-> **Status: local MVP / prototype.** Discovery, evidence validation, initial employer
-> verification signals, eligibility/ranking, local persistence, and a React
-> interface are implemented. Search coverage, vacancy accuracy, security, and
-> production reliability are not established.
+> **Status: local full-stack MVP / prototype.** Modular FastAPI backend, React/TypeScript frontend, SQLite persistence with versioned migrations, LLM quota governor, and offline regression suites are implemented. Search coverage, live-source extraction accuracy (pending a human-labeled gold set), and production hosting/security are not established.
 
-## Core principles
+---
 
-- **Evidence before inference.** Missing or unsupported facts remain unknown.
-- **Source provenance.** Preserve original posting links and the adapters that
-  discovered them.
-- **Independent verification.** An official or job-board domain alone does not
-  prove an employer or vacancy is authentic.
-- **User control.** NEXORA prepares application materials and only submits after explicit approval for that specific preparation.
-- **Respect access rules.** Discovery uses public search and bounded page
-  retrieval; it does not bypass login, access controls, or anti-bot systems.
+## Core Principles
 
-## Current capabilities
+- **Evidence before inference.** Extracted fields carry verbatim source quotes; missing or conflicting facts remain unknown or flagged for review.
+- **Deterministic first, LLM last.** Prefer structured metadata (JSON-LD, ATS feeds) and deterministic heuristics before invoking local or cloud models.
+- **Privacy by design.** Candidate profile data (`CANDIDATE_PROFILE`) is strictly blocked from cloud LLM providers at the policy, router, and service layers.
+- **Budget-aware & zero recurring cost.** Cloud calls are governed by token-bucket RPM/TPM/RPD limits and circuit breakers; unconfigured limits disable cloud calls by default and fall back to local Ollama or `needs_review`.
+- **Signals, not verdicts.** Verification cues explain why a listing needs attention without declaring authenticity or fraud.
+- **Human-in-the-loop control.** Applications require explicit per-application review and approval before any registered portal adapter can submit.
+- **Respect access rules.** Polite fetching respects `robots.txt`, host rate limits, and size bounds; NEXORA never solves CAPTCHAs or bypasses login/anti-bot controls.
 
-- Source-targeted discovery for government portals, research institutions,
-  universities, company career pages, Internshala, Indeed, Naukri, Foundit,
-  Wellfound, and LinkedIn.
-- Within-run cross-source deduplication with additional source links retained.
-- Bounded HTML/PDF retrieval, structured extraction, and evidence checks.
-- Conservative eligibility assessment and explainable ranking.
-- Evidence-quoted fraud-risk review cues and separate employer verification
-  status. Risk cues are not authenticity verdicts.
-- SQLite persistence and manual application status history.
-- React/TypeScript pages for discovery, opportunity/source review, and
-  application tracking.
-- Application preparation from candidate facts explicitly confirmed by the user,
-  with document/form previews, application-specific approval, and evidence-backed
-  submission tracking. No candidate data is sent to Gemini for this workflow.
+---
 
-The search and extraction coverage is not exhaustive. Platform layouts and
-public availability vary. Most listings are not independently corroborated;
-review the original announcement before applying.
+## Capabilities
 
-Automated application portals are **disabled by default**. NEXORA includes
-provider-independent adapter interfaces and an isolated optional Playwright
-page adapter. A portal must be explicitly registered and configured as
-permitting each requested action. NEXORA never stores portal passwords, solves
-CAPTCHAs, bypasses sign-in or anti-bot controls, or automatically agrees to
-legal declarations. A missing confirmation remains `confirmation_unavailable`,
-not `submitted`.
+- **Multi-source discovery & cyclic agentic loop**: Bounded LangGraph orchestration (`plan → search → process → reflect → reformulate ↺ search → finalize`) with query reformulation and source coverage across university/research portals, government/NIC portals, ATS boards (Greenhouse, Lever, Ashby, Workable), employer career pages, and public job boards (Internshala, Indeed, Unstop, Naukri/Foundit, Wellfound, LinkedIn).
+- **Employer & vacancy cross-check**: Bounded public-search corroboration retaining up to 5 HTTPS leads labeled as unverified search snippets.
+- **Bounded HTML/PDF retrieval & extraction**: Size-capped, IP-pinned fetching, JSON-LD `JobPosting` parsing, regex/DOM heuristics, and evidence validation.
+- **Verification & risk scoring**: Domain alignment, fee-request detection, off-platform push detection (WhatsApp/Telegram), free-email contact flags, deadline freshness, and JSON-LD vs. visible text mismatch checks.
+- **Conservative eligibility & explainable ranking**: Tri-state requirement checks (`met`, `not_met`, `unknown`) and configurable multi-factor ranking (`models/registry/ranking_weights.yaml`).
+- **Application preparation & tracking**: Local SQLite persistence (migrations `v1`–`v8`), confirmed candidate facts store, tailored document/form previews, digest-bound approval, and confirmed-submission notifications.
+- **Modular web interface**: React 19 + TypeScript + TanStack Query UI with Overview, Discover, Opportunities (with live search & verification filters), Applications, Application Preparation, and Settings (API token, live Quota Governor status, Run Report inspector).
+
+---
 
 ## Architecture
 
 ```text
-frontend/src/
-  lib/                 API client
-  ui/components/       Shared opportunity components and query hooks
-  ui/pages/            Dashboard, discovery, opportunity, application, settings
+frontend/
+  index.html                 Google Fonts (Manrope, DM Sans, DM Mono) & app mount
+  src/
+    lib/api-client.ts        Typed fetch wrapper with in-memory bearer token
+    types.ts                 Shared API & UI TypeScript contracts
+    ui/
+      App.tsx                Route orchestration & notification polling
+      styles/                Layered CSS design system (@layer tokens, base, components)
+      components/            Layout shell, StatCard, OpportunityList, State views
+      pages/                 Dashboard, Discover, Opportunities, Applications,
+                             ApplicationPreparation, Settings
 
-backend/app/
-  agents/              Agent implementations and registry
-  api/                 API package boundary
-  graph/               LangGraph state and orchestration
-  schemas/             API and agent contracts
-  services/            Search, retrieval, extraction, verification, storage
-    workflow_planner.py
-    workflow_source_resolver.py
-    workflow_document_processor.py
-    workflow_matching.py
-    workflow_result_builder.py
-    internship_workflow_service.py  Stable workflow facade
+backend/
+  app/
+    main.py                  FastAPI app, loopback/bearer auth middleware, CORS
+    api/                     Modular APIRouter endpoints:
+      dependencies.py        Cached LocalOpportunityStore & portal policy singletons
+      health.py              Root & health diagnostics
+      discovery.py           Discovery planning & supervised workflow routes
+      opportunities.py       Opportunity library & application checklist routes
+      applications.py        Tracking, notifications, candidate facts, prep & submit
+      system.py              Run reports & live Quota Governor status
+    agents/                  Discovery, extraction, preparation, tracking agents
+    graph/                   Cyclic agentic LangGraph (`agentic_nodes.py`, `nodes.py`, `state.py`, `workflow.py`) & application prep graph
+    schemas/                 Pydantic request/response & extraction contracts
+    services/                LLM policy/router/governor, extraction cascade, ATS adapters,
+                             polite fetcher, verification signals, eligibility, ranking,
+                             SQLite store & versioned migrations (003–008)
 
-models/                Provider/agent registry, prompts, evaluation fixtures
-scripts/               Setup, local development, model and quality commands
-backend/tests/fixtures/ Small versioned regression datasets
-data/discovery_runs/   Local generated discovery output (ignored by Git)
+models/                      Provider/agent/routing registries, prompts, eval cases
+scripts/                     Setup, dev server launch/stop, model & quality scripts
+data/seeds/                  Curated employer ATS seed registry
 ```
 
-See [docs/modular-architecture.md](docs/modular-architecture.md) for module
-responsibilities and change rules. The design proposals and implementation
-records are in [NEXORA_AGENTIC_AI_ARCHITECTURE.md](NEXORA_AGENTIC_AI_ARCHITECTURE.md),
-[NEXORA_README_MultiSource.md](NEXORA_README_MultiSource.md),
-[NEXORA_ROOT_FOLDERS_STRUCTURE.md](NEXORA_ROOT_FOLDERS_STRUCTURE.md), and
-the [implementation plan](docs/root-folders-implementation-plan.md).
+See [docs/modular-architecture.md](docs/modular-architecture.md) and [docs/NEXORA_UPGRADE_PLAN.md](docs/NEXORA_UPGRADE_PLAN.md) for detailed design specifications and [docs/upgrade-log.md](docs/upgrade-log.md) for implementation history.
 
-## Run NEXORA locally
+---
 
-NEXORA currently runs as a local development application. It is not a public
-production deployment: it has no production web server, managed database,
-account system, TLS termination, or operational monitoring. Keep the API bound
-to loopback unless you have put it behind a separately secured deployment.
+## Quick Start (Local Development)
 
-### 1. Install prerequisites
+> **Security notice:** NEXORA is a local development application without TLS, multi-user accounts, or production rate limiting. Keep the API bound to `127.0.0.1` unless placed behind a separately secured reverse proxy.
 
-Use Windows PowerShell from the repository root. Install Python 3.11 or newer,
-Node.js 20 or newer, and npm. Install [Ollama](https://ollama.com/download)
-only if you want local inference. Check the available tools and create the
-project environments:
+### 1. Prerequisites & Setup
+
+From the repository root in Windows PowerShell (Python 3.11+, Node.js 20+, npm):
 
 ```powershell
 .\scripts\setup\check-prerequisites.ps1
@@ -105,55 +85,20 @@ project environments:
 .\scripts\setup\setup-frontend.ps1
 ```
 
-The backend setup creates `backend\.venv` and installs the pinned packages.
-The frontend setup installs the packages from `frontend\package-lock.json`.
-If PowerShell blocks local scripts, use a session-scoped policy, for example
-`Set-ExecutionPolicy -Scope Process Bypass`.
+If PowerShell blocks local scripts, run `Set-ExecutionPolicy -Scope Process Bypass` for the current session.
 
-### 2. Configure an inference provider
+### 2. Configure Providers & Quotas
 
-Create the backend environment file once:
+Copy the environment template once:
 
 ```powershell
 Copy-Item backend\.env.example backend\.env
 ```
 
-For local inference, install Ollama, start the service, and pull the configured
-model:
+- **Local inference (Ollama, optional):** Install [Ollama](https://ollama.com/download), start `ollama serve`, and pull the default model (`ollama pull qwen2.5:3b`). Verify at `http://127.0.0.1:8000/health/ollama`.
+- **Cloud inference (Gemini, optional):** Set `GEMINI_API_KEY` in `backend\.env` **and** populate your verified AI Studio RPM/TPM/RPD caps in [models/registry/gemini_limits.yaml](models/registry/gemini_limits.yaml). When limits remain `null` or unconfigured, the Quota Governor disables cloud calls by default.
 
-```powershell
-ollama serve
-```
-
-In a second PowerShell window:
-
-```powershell
-ollama pull qwen2.5:3b
-```
-
-The model needs enough available system memory (GPU memory when using GPU
-inference, or RAM when using CPU inference). A successful `ollama list` only
-confirms that the model is installed. After startup,
-`http://127.0.0.1:8000/health/ollama` returns success only when Ollama is
-reachable and the configured model is installed. It does not run inference or
-guarantee that the model fits available memory at request time.
-
-Gemini is the configured cloud-first provider for new setups; Ollama is the
-optional local fallback. Existing `backend/.env` values are preserved, so an
-existing `LLM_PRIMARY_PROVIDER=ollama` remains active until changed. Ollama is
-imported and contacted only when a task selects it or its health endpoint is
-explicitly called. Local inference defaults to one concurrent request, a
-2048-token context, a 128-token batch, and unloading after each request.
-
-In the discovery form, enabling **Allow Gemini to process my search brief**
-authorizes sending the brief to Gemini for planning. With that box off, planning
-uses the local provider. Public vacancy page text may be sent to Gemini for
-extraction. Candidate profile fields are used for local eligibility and
-ranking and are never included in LLM prompts, even when search-brief consent
-is enabled. Configure a valid `GEMINI_API_KEY`
-in `backend\.env` for cloud inference, and do not commit that file.
-
-### 3. Start the application
+### 3. Start the Full-Stack Application
 
 From the repository root:
 
@@ -161,155 +106,98 @@ From the repository root:
 .\scripts\dev\start-nexora.ps1
 ```
 
-The script starts separate backend and frontend windows. Open the interface at
-[http://127.0.0.1:5173](http://127.0.0.1:5173). The API docs are at
-[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs), and the liveness check
-is [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health). The API binds
-to `127.0.0.1` by default. Stop the recorded server windows with:
+- **Frontend UI:** [http://127.0.0.1:5173](http://127.0.0.1:5173)
+- **Backend API & Swagger Docs:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- **Health Check:** [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+
+Stop both servers cleanly with:
 
 ```powershell
 .\scripts\dev\stop-nexora.ps1
 ```
 
-To run either service separately, use `scripts\dev\start-backend.ps1` or
-`scripts\dev\start-frontend.ps1` in separate PowerShell windows. The API can
-also be started from `backend\` with
-`..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000`.
+You can also start services individually via `scripts\dev\start-backend.ps1` and `scripts\dev\start-frontend.ps1`.
 
-### 4. Verify the setup
+---
 
-Run the offline regression suite from the repository root:
+## Configuration Reference
 
-```powershell
-.\scripts\quality\run-all-tests.ps1
-```
+Configure `backend/.env` (never commit `.env` files or secrets):
 
-Then check API health and provider configuration:
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `LLM_PRIMARY_PROVIDER` | Primary inference provider | `gemini` |
+| `LLM_FALLBACK_PROVIDER` | Fallback inference provider | `ollama` |
+| `GEMINI_API_KEY` | Google Gemini API key (backend only) | unset |
+| `GEMINI_MODEL` | Gemini model identifier | `gemini-3.8-flash` |
+| `NEXORA_GEMINI_LIMITS` | Path to Gemini RPM/TPM/RPD YAML file | `models/registry/gemini_limits.yaml` |
+| `OLLAMA_MODEL` | Local Ollama model name | `qwen2.5:3b` |
+| `OLLAMA_NUM_CTX` | Local context window size | `2048` |
+| `OLLAMA_NUM_BATCH` | Local inference batch size | `128` |
+| `OLLAMA_MAX_CONCURRENCY` | Max concurrent local model calls | `1` |
+| `OLLAMA_KEEP_ALIVE` | Model unload behavior (`0` unloads after request) | `0` |
+| `NEXORA_LOCAL_PROFILE_LLM` | Allow `CANDIDATE_PROFILE` in local Ollama prompts | `true` |
+| `NEXORA_API_TOKEN` | Optional bearer token for `/api/*` (loopback-only when unset) | unset |
+| `NEXORA_CORS_ORIGINS` | Comma-separated allowed frontend origins | `http://127.0.0.1:5173,http://localhost:5173` |
+| `NEXORA_DB_PATH` | Custom SQLite database file path | `backend/data/nexora.sqlite3` |
+| `NEXORA_APPLICATION_PORTAL_POLICIES` | JSON map of explicitly permitted portal hosts & actions | `{}` |
+| `NEXORA_ATS_ADAPTERS` | Comma-separated enabled ATS adapters | empty |
+| `NEXORA_LLM_FACADE` | Route LLM calls through `LlmRouter` & ledger | `true` |
+| `NEXORA_SKIP_LLM_NON_VACANCY` | Skip LLM calls on non-vacancy pages | `true` |
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-Invoke-RestMethod http://127.0.0.1:8000/health/ollama
-```
+---
 
-The suite uses fixtures and mocks for regression coverage. It does not certify
-live provider availability, current vacancies, source-site accuracy, or
-production load/security. A real discovery run contacts external public search
-and listing sites and may send extracted content to the configured LLM; inspect
-the provider configuration and privacy implications before running one.
-
-The frontend API URL defaults to `http://127.0.0.1:8000`. Set
-`VITE_API_BASE_URL` in `frontend/.env.local` to change it. Never put a bearer
-token in a `VITE_` variable: Vite embeds those values in browser assets. Enter
-an optional `NEXORA_API_TOKEN` in the Settings page; the client keeps it in
-memory for the current tab only.
-
-## Configuration
-
-Copy `backend/.env.example` to `backend/.env` and configure only the values you
-need:
-
-| Variable | Purpose |
-| --- | --- |
-| `OLLAMA_MODEL` | Local model name; defaults to `qwen2.5:3b`. |
-| `OLLAMA_NUM_CTX` | Local context length; defaults to `2048`. |
-| `OLLAMA_NUM_BATCH` | Local inference batch size; defaults to `128`. |
-| `OLLAMA_MAX_CONCURRENCY` | Local model concurrency; defaults to `1`. |
-| `OLLAMA_KEEP_ALIVE` | Model retention; defaults to `0` (unload after task). |
-| `LLM_PRIMARY_PROVIDER` | Primary provider; new configurations default to Gemini. |
-| `LLM_FALLBACK_PROVIDER` | Fallback provider; new configurations default to Ollama. |
-| `GEMINI_API_KEY` | Gemini credential. Keep it out of source control. |
-| `GEMINI_MODEL` | Gemini model name. |
-| `NEXORA_API_TOKEN` | Optional bearer-token protection for API routes. Without it, API access is limited to loopback clients. |
-| `NEXORA_CORS_ORIGINS` | Comma-separated allowed frontend origins; defaults to local Vite origins. |
-| `NEXORA_DB_PATH` | Optional SQLite database path. Defaults to `backend/data/nexora.sqlite3`. |
-| `NEXORA_APPLICATION_PORTAL_POLICIES` | JSON map of exact portal hosts, explicit `automation_permitted`, and allowed actions. Defaults to `{}` (all browser automation blocked). |
-
-Portal-policy example (only after reviewing the portal's published terms):
-
-```text
-NEXORA_APPLICATION_PORTAL_POLICIES={"careers.example.org":{"automation_permitted":true,"allowed_actions":["inspect","fill","submit_browser"]}}
-```
-
-The host application must also register a browser or official API adapter for
-that portal. The optional Playwright adapter uses an injected, user-managed
-page; it does not launch a browser or save login sessions. Official API adapters
-must source credentials from the host's secret manager and must not place them
-in application records, URLs, error text, or logs.
-
-`NEXORA_API_TOKEN` protects `/api/*` routes with a bearer token. Without it,
-those routes are restricted to loopback clients. This is a local safeguard,
-not a full production identity system. Never expose the API directly to the
-public internet. A production deployment still needs TLS, managed identity
-and authorization, secret management, rate limiting, database backups and
-migrations, monitoring, and a supported process/container deployment. These
-are not supplied by the current repository.
-
-## API overview
+## API Overview
 
 | Method | Route | Purpose |
 | --- | --- | --- |
-| `GET` | `/health` | API health check. |
-| `GET` | `/health/ollama` | Local model connection check. |
-| `POST` | `/api/discovery/plan` | Produce a structured discovery plan. |
-| `POST` | `/api/workflow/run` | Run bounded discovery through ranking and persistence. |
-| `GET` | `/api/opportunities` | List persisted opportunities. |
-| `GET` | `/api/opportunities/{id}` | Get an opportunity with source and evidence data. |
-| `GET` | `/api/opportunities/{id}/application-checklist` | Return source-stated application details and user checks. |
-| `GET` | `/api/applications` | List tracked applications. |
-| `POST` | `/api/applications` | Start tracking an opportunity. |
-| `PATCH` | `/api/applications/{id}` | Update an application status. |
-| `GET` | `/api/candidate-facts` | List locally stored candidate facts and confirmation state. |
-| `PUT` | `/api/candidate-facts` | Save candidate-supplied facts; only explicitly confirmed facts are used for preparation. |
-| `POST` | `/api/applications/prepare` | Prepare reviewable application materials and form mappings. |
-| `GET` | `/api/applications/{id}/preparation` | Preview preparation and submission attempts. |
-| `POST` | `/api/applications/{id}/form-preview` | Inspect/map a form through a configured, policy-allowed browser adapter. |
-| `POST` | `/api/applications/{id}/approve` | Approve an exact preparation revision and digest. |
-| `POST` | `/api/applications/{id}/submit` | Execute a registered official API or permitted browser adapter after approval. |
+| `GET` | `/` | Service banner and version |
+| `GET` | `/health` | API liveness check |
+| `GET` | `/health/ollama` | Local Ollama connection & model availability |
+| `POST` | `/api/discovery/plan` | Generate a structured discovery query plan |
+| `POST` | `/api/workflow/run` | Run bounded discovery, extraction, verification, and ranking (1–10 results) |
+| `GET` | `/api/opportunities` | List persisted opportunities (`limit`, `offset`) |
+| `GET` | `/api/opportunities/{id}` | Get full opportunity details, evidence, and verification signals |
+| `GET` | `/api/opportunities/{id}/application-checklist` | Get source-stated application instructions and user checks |
+| `GET` | `/api/applications` | List tracked applications |
+| `POST` | `/api/applications` | Start tracking an opportunity |
+| `PATCH` | `/api/applications/{id}` | Update application status (excluding `submitted`) |
+| `GET` | `/api/applications/{id}/preparation` | Retrieve prepared materials, form mappings, and submission attempts |
+| `POST` | `/api/applications/prepare` | Generate tailored resume, cover letter, and answers from confirmed facts |
+| `POST` | `/api/applications/{id}/form-preview` | Inspect and map a portal form via an allowed adapter |
+| `POST` | `/api/applications/{id}/request-approval` | Queue a prepared revision for approval |
+| `POST` | `/api/applications/{id}/approve` | Approve a specific preparation revision digest |
+| `POST` | `/api/applications/{id}/submit` | Submit via a registered, policy-permitted adapter after approval |
+| `GET` | `/api/candidate-facts` | List locally stored candidate facts |
+| `PUT` | `/api/candidate-facts` | Save or confirm candidate facts |
+| `GET` | `/api/notifications` | List local confirmed-submission notifications |
+| `PATCH` | `/api/notifications/{id}/read` | Mark a notification as read |
+| `GET` | `/api/runs/{run_id}` | Inspect LLM ledger and source stats for a run |
+| `GET` | `/api/system/quota-status` | Check cloud availability and active Quota Governor limits |
 
-See `/docs` for exact request and response schemas. Workflow runs are
-synchronous and bounded to 1–10 requested results.
+---
 
-Application submissions are separately approval-gated and require a configured
-adapter. The lifecycle distinguishes `prepared`, `awaiting_approval`,
-`approved`, `submitted`, `submission_failed`, and `confirmation_unavailable`.
-The general application status endpoint cannot mark an application submitted;
-only the submission service can do that after recording a confirmation
-reference or confirmation text. A timeout after attempting submission requires
-checking the portal before retrying. A failed attempt may be retried only after
-the user reviews and re-approves the same preparation. An uncertain attempt is
-blocked pending manual portal verification.
+## Testing & Verification
 
-## Tests and checks
-
-Run the offline validation suite from the repository root:
+All default tests run **offline** using recorded fixtures and fakes without live network or LLM calls:
 
 ```powershell
+# Full quality gate (backend, frontend build & tests, model config checks)
 .\scripts\quality\run-all-tests.ps1
+
+# Backend unit suite (144 tests)
+cd backend; .\.venv\Scripts\python.exe -m unittest discover tests
+
+# Frontend unit tests (9 tests across 5 files) & production build
+cd frontend; npm test -- --run; npm run build
 ```
 
-It checks model metadata, synthetic fixture consistency, focused backend
-regressions, the frontend production build, and frontend unit tests. The
-frontend production build is a build check; it does not mean a production
-hosting configuration is included. The suite does not run live-source
-accuracy, load, or full browser/API end-to-end tests.
-Individual commands and their scope are documented in
-[scripts/README.md](scripts/README.md).
+For evaluation harness runs (`harness-smoke` or offline `pipeline` mode), see [docs/eval-baseline.md](docs/eval-baseline.md) and `scripts/quality/run-eval.ps1`. Accuracy baselines require at least 60 human-labeled cases under `models/evaluations/gold/`.
 
-The Phase 0 evaluation harness replays recorded predictions against
-maintainer-labeled gold cases using `scripts/quality/run-eval.ps1`. The baseline
-is not established until at least 60 human-labeled cases cover the required
-source types; see [docs/eval-baseline.md](docs/eval-baseline.md). Synthetic
-evidence fixtures are consistency checks, not accuracy labels.
+---
 
-## Data and Git hygiene
+## Data & Git Hygiene
 
-- Keep `.env`, API keys, bearer tokens, local databases, model weights, and
-  generated discovery output out of Git.
-- Small, reviewed regression inputs belong in `backend/tests/fixtures/`.
-- Runtime discovery results are written under `data/discovery_runs/` and are
-  ignored. They can contain large or changing source content.
-- Do not store private candidate profiles or application information in test
-  fixtures.
-
-The repository has no verified license. Do not assume redistribution rights
-until a license is added.
+- Never commit `.env`, API keys, bearer tokens, `.sqlite3` databases, model weights, or generated `data/discovery_runs/` output.
+- Keep private candidate profiles out of test fixtures under `backend/tests/fixtures/`.
+- **License:** No repository license is currently verified; do not assume redistribution rights until a license file is added.
