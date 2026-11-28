@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { getApiBaseUrl } from '../../lib/api-client'
 import type { ApplicationNotification } from '../../types'
-import { NexoraMascot } from './NexoraMascot'
+import { NexoraMascot, type MascotMood } from './NexoraMascot'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
@@ -14,6 +14,7 @@ const NAV_ITEMS = [
 
 type LayoutProps = {
   apiConnected: boolean
+  mascotMood?: MascotMood
   newestSubmission?: ApplicationNotification
   onDismissNotification: (id: string) => void
   children: ReactNode
@@ -21,6 +22,7 @@ type LayoutProps = {
 
 export function Layout({
   apiConnected,
+  mascotMood = 'idle',
   newestSubmission,
   onDismissNotification,
   children,
@@ -38,7 +40,7 @@ export function Layout({
         </Link>
 
         <div className="sidebar-mascot">
-          <NexoraMascot size="sm" mood="idle" />
+          <NexoraMascot size="sm" mood={mascotMood} />
         </div>
 
         <nav aria-label="Primary">

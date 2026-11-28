@@ -14,135 +14,356 @@
     overflow: visible;
   }
 
-  /* ───── Floating / Bobbing ───── */
-  .mascot-idle .mascot-svg,
-  .mascot-happy .mascot-svg,
-  .mascot-thinking .mascot-svg {
-    animation: mascot-float 3.2s ease-in-out infinite;
+  /* ═════════════════════════════════
+     WHOLE-BODY FLOAT / BOB
+     ═════════════════════════════════ */
+  .mascot-idle .mascot-svg {
+    animation: m-float 3.4s ease-in-out infinite;
   }
 
   .mascot-waving .mascot-svg {
-    animation: mascot-float 3.2s ease-in-out infinite;
+    animation: m-float 3.4s ease-in-out infinite;
   }
 
-  @keyframes mascot-float {
+  .mascot-thinking .mascot-svg {
+    animation: m-float-slow 4.5s ease-in-out infinite;
+  }
+
+  .mascot-happy .mascot-svg {
+    animation: m-bounce 1.4s ease-in-out infinite;
+  }
+
+  .mascot-walking .mascot-svg {
+    animation: m-walk-bob 0.7s ease-in-out infinite;
+  }
+
+  @keyframes m-float {
     0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
+    50%      { transform: translateY(-8px); }
   }
 
-  /* ───── Glow Pulse ───── */
+  @keyframes m-float-slow {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50%      { transform: translateY(-5px) rotate(2deg); }
+  }
+
+  @keyframes m-bounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    25%      { transform: translateY(-14px) scale(1.03); }
+    55%      { transform: translateY(-2px) scale(0.97); }
+  }
+
+  @keyframes m-walk-bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+  }
+
+  /* ═════════════════════════════════
+     GLOW PULSE
+     ═════════════════════════════════ */
   .mascot-glow {
-    animation: mascot-glow-pulse 4s ease-in-out infinite;
+    animation: m-glow 4.5s ease-in-out infinite;
   }
 
-  @keyframes mascot-glow-pulse {
-    0%, 100% { opacity: 0.5; transform: scale(1); }
-    50% { opacity: 0.85; transform: scale(1.06); }
+  @keyframes m-glow {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50%      { opacity: 0.75; transform: scale(1.05); }
   }
 
-  /* ───── Orbit Ring Rotation ───── */
+  /* ═════════════════════════════════
+     ORBIT RING SPIN
+     ═════════════════════════════════ */
   .mascot-orbit {
-    transform-origin: 100px 108px;
-    animation: mascot-orbit-spin 8s linear infinite;
+    transform-origin: 120px 150px;
+    animation: m-orbit 7s linear infinite;
   }
 
-  @keyframes mascot-orbit-spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+  @keyframes m-orbit {
+    to { transform: rotate(360deg); }
   }
 
-  /* ───── Antenna Bounce ───── */
+  /* ═════════════════════════════════
+     ANTENNA
+     ═════════════════════════════════ */
   .mascot-antenna {
-    transform-origin: 100px 48px;
-    animation: mascot-antenna-wobble 2.5s ease-in-out infinite;
+    transform-origin: 120px 34px;
+    animation: m-antenna 2.6s ease-in-out infinite;
   }
 
-  @keyframes mascot-antenna-wobble {
+  @keyframes m-antenna {
     0%, 100% { transform: rotate(0deg); }
-    25% { transform: rotate(5deg); }
-    75% { transform: rotate(-5deg); }
+    30%      { transform: rotate(6deg); }
+    70%      { transform: rotate(-6deg); }
   }
 
-  /* Antenna tip glow */
   .mascot-antenna-tip {
-    animation: mascot-tip-glow 2s ease-in-out infinite;
+    animation: m-tip 2s ease-in-out infinite;
   }
 
-  @keyframes mascot-tip-glow {
-    0%, 100% { r: 6; opacity: 0.8; }
-    50% { r: 8; opacity: 1; }
+  @keyframes m-tip {
+    0%, 100% { r: 6.5; opacity: 0.75; }
+    50%      { r: 9;   opacity: 1; }
   }
 
-  /* ───── Blinking ───── */
+  /* ═════════════════════════════════
+     BLINKING
+     ═════════════════════════════════ */
   .mascot-blink {
     opacity: 0;
-    animation: mascot-blink 5s ease-in-out infinite;
+    animation: m-blink 5s ease-in-out infinite;
   }
 
-  @keyframes mascot-blink {
-    0%, 92%, 100% { opacity: 0; }
-    95%, 97% { opacity: 1; }
+  @keyframes m-blink {
+    0%, 90%, 100% { opacity: 0; }
+    93%, 96%      { opacity: 1; }
   }
 
-  /* ───── Pupil Drift (looking around) ───── */
+  /* ═════════════════════════════════
+     PUPIL DRIFT (looking around)
+     ═════════════════════════════════ */
   .mascot-idle .mascot-pupil {
-    animation: mascot-look 6s ease-in-out infinite;
+    animation: m-look 7s ease-in-out infinite;
   }
 
-  @keyframes mascot-look {
-    0%, 35%, 100% { transform: translateX(0); }
-    40%, 55% { transform: translateX(2px); }
-    60%, 80% { transform: translateX(-1px); }
+  .mascot-waving .mascot-pupil {
+    animation: m-look 7s ease-in-out infinite;
   }
 
-  /* ───── Thinking Mood — head tilt ───── */
+  @keyframes m-look {
+    0%, 30%, 100% { transform: translate(0, 0); }
+    35%, 50%      { transform: translate(2.5px, -1px); }
+    55%, 75%      { transform: translate(-1.5px, 1px); }
+  }
+
+  /* ═════════════════════════════════
+     ARMS — IDLE SWING
+     ═════════════════════════════════ */
+  .mascot-idle .mascot-arm-l {
+    transform-origin: 54px 150px;
+    animation: m-arm-idle-l 3s ease-in-out infinite;
+  }
+
+  .mascot-idle .mascot-arm-r {
+    transform-origin: 186px 150px;
+    animation: m-arm-idle-r 3s ease-in-out infinite;
+  }
+
+  @keyframes m-arm-idle-l {
+    0%, 100% { transform: rotate(0deg); }
+    50%      { transform: rotate(4deg); }
+  }
+
+  @keyframes m-arm-idle-r {
+    0%, 100% { transform: rotate(0deg); }
+    50%      { transform: rotate(-4deg); }
+  }
+
+  /* ═══ ARMS — WAVING ═══ */
+  .mascot-waving .mascot-arm-l {
+    transform-origin: 54px 150px;
+    animation: m-arm-idle-l 3s ease-in-out infinite;
+  }
+
+  .mascot-waving .mascot-arm-r {
+    transform-origin: 186px 150px;
+    animation: m-wave 0.6s ease-in-out infinite;
+  }
+
+  @keyframes m-wave {
+    0%, 100% { transform: rotate(-25deg); }
+    50%      { transform: rotate(15deg); }
+  }
+
+  /* ═══ ARMS — HAPPY PUMP ═══ */
+  .mascot-happy .mascot-arm-l {
+    transform-origin: 54px 150px;
+    animation: m-arm-pump-l 0.7s ease-in-out infinite;
+  }
+
+  .mascot-happy .mascot-arm-r {
+    transform-origin: 186px 150px;
+    animation: m-arm-pump-r 0.7s ease-in-out infinite;
+  }
+
+  @keyframes m-arm-pump-l {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    50%      { transform: rotate(12deg) translateY(-8px); }
+  }
+
+  @keyframes m-arm-pump-r {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    50%      { transform: rotate(-12deg) translateY(-8px); }
+  }
+
+  /* ═══ ARMS — THINKING (chin rest) ═══ */
+  .mascot-thinking .mascot-arm-l {
+    transform-origin: 54px 150px;
+    animation: m-arm-idle-l 4s ease-in-out infinite;
+  }
+
+  .mascot-thinking .mascot-arm-r {
+    transform-origin: 186px 150px;
+    animation: m-think-arm 3s ease-in-out infinite;
+  }
+
+  @keyframes m-think-arm {
+    0%, 100% { transform: rotate(-20deg) translateY(-10px); }
+    50%      { transform: rotate(-18deg) translateY(-12px); }
+  }
+
+  /* ═══ ARMS — WALKING SWING ═══ */
+  .mascot-walking .mascot-arm-l {
+    transform-origin: 54px 150px;
+    animation: m-arm-walk-l 0.7s ease-in-out infinite;
+  }
+
+  .mascot-walking .mascot-arm-r {
+    transform-origin: 186px 150px;
+    animation: m-arm-walk-r 0.7s ease-in-out infinite;
+  }
+
+  @keyframes m-arm-walk-l {
+    0%, 100% { transform: rotate(15deg); }
+    50%      { transform: rotate(-15deg); }
+  }
+
+  @keyframes m-arm-walk-r {
+    0%, 100% { transform: rotate(-15deg); }
+    50%      { transform: rotate(15deg); }
+  }
+
+  /* ═════════════════════════════════
+     LEGS — IDLE (slight sway)
+     ═════════════════════════════════ */
+  .mascot-idle .mascot-leg-l,
+  .mascot-waving .mascot-leg-l,
+  .mascot-thinking .mascot-leg-l {
+    transform-origin: 97px 222px;
+    animation: m-leg-idle 3.5s ease-in-out infinite;
+  }
+
+  .mascot-idle .mascot-leg-r,
+  .mascot-waving .mascot-leg-r,
+  .mascot-thinking .mascot-leg-r {
+    transform-origin: 143px 222px;
+    animation: m-leg-idle-r 3.5s ease-in-out infinite;
+  }
+
+  @keyframes m-leg-idle {
+    0%, 100% { transform: rotate(0deg); }
+    50%      { transform: rotate(2deg); }
+  }
+
+  @keyframes m-leg-idle-r {
+    0%, 100% { transform: rotate(0deg); }
+    50%      { transform: rotate(-2deg); }
+  }
+
+  /* ═══ LEGS — HAPPY JUMP ═══ */
+  .mascot-happy .mascot-leg-l {
+    transform-origin: 97px 222px;
+    animation: m-leg-jump 0.7s ease-in-out infinite;
+  }
+
+  .mascot-happy .mascot-leg-r {
+    transform-origin: 143px 222px;
+    animation: m-leg-jump-r 0.7s ease-in-out infinite;
+  }
+
+  @keyframes m-leg-jump {
+    0%, 100% { transform: rotate(0deg); }
+    40%      { transform: rotate(10deg) translateY(4px); }
+  }
+
+  @keyframes m-leg-jump-r {
+    0%, 100% { transform: rotate(0deg); }
+    40%      { transform: rotate(-10deg) translateY(4px); }
+  }
+
+  /* ═══ LEGS — WALKING ═══ */
+  .mascot-walking .mascot-leg-l {
+    transform-origin: 97px 222px;
+    animation: m-leg-walk-l 0.7s ease-in-out infinite;
+  }
+
+  .mascot-walking .mascot-leg-r {
+    transform-origin: 143px 222px;
+    animation: m-leg-walk-r 0.7s ease-in-out infinite;
+  }
+
+  @keyframes m-leg-walk-l {
+    0%, 100% { transform: rotate(20deg); }
+    50%      { transform: rotate(-20deg); }
+  }
+
+  @keyframes m-leg-walk-r {
+    0%, 100% { transform: rotate(-20deg); }
+    50%      { transform: rotate(20deg); }
+  }
+
+  /* ═════════════════════════════════
+     THINKING HEAD TILT
+     ═════════════════════════════════ */
   .mascot-thinking .mascot-head {
-    animation: mascot-think-tilt 3s ease-in-out infinite;
+    transform-origin: 120px 86px;
+    animation: m-think-tilt 3.5s ease-in-out infinite;
   }
 
-  @keyframes mascot-think-tilt {
+  @keyframes m-think-tilt {
     0%, 100% { transform: rotate(0deg); }
-    50% { transform: rotate(4deg) translateY(-2px); }
+    50%      { transform: rotate(5deg) translateY(-2px); }
   }
 
-  /* ───── Happy Mood — bounce ───── */
-  .mascot-happy .mascot-svg {
-    animation: mascot-happy-bounce 1.6s ease-in-out infinite;
-  }
-
-  @keyframes mascot-happy-bounce {
-    0%, 100% { transform: translateY(0) scale(1); }
-    30% { transform: translateY(-10px) scale(1.04); }
-    60% { transform: translateY(-3px) scale(0.98); }
-  }
-
-  /* ───── Waving Arm ───── */
-  .mascot-wave-arm {
-    transform-origin: 148px 108px;
-    animation: mascot-wave 1s ease-in-out infinite;
-  }
-
-  @keyframes mascot-wave {
-    0%, 100% { transform: rotate(0deg); }
-    25% { transform: rotate(-15deg); }
-    75% { transform: rotate(15deg); }
-  }
-
-  /* ───── Mouth subtle animation ───── */
+  /* ═════════════════════════════════
+     MOUTH SUBTLE MOVEMENT
+     ═════════════════════════════════ */
   .mascot-mouth {
-    animation: mascot-mouth-move 4s ease-in-out infinite;
+    animation: m-mouth 4.5s ease-in-out infinite;
   }
 
-  @keyframes mascot-mouth-move {
-    0%, 40%, 100% { d: path("M90 113 Q100 119 110 113"); }
-    50%, 70% { d: path("M90 113 Q100 117 110 113"); }
+  @keyframes m-mouth {
+    0%, 35%, 100% { d: path("M108 103 Q120 110 132 103"); }
+    45%, 65%      { d: path("M108 103 Q120 108 132 103"); }
   }
 
-  /* ───── Sidebar placement ───── */
+  /* ═════════════════════════════════
+     SHADOW PULSE (tracks bouncing)
+     ═════════════════════════════════ */
+  .mascot-shadow {
+    animation: m-shadow 3.4s ease-in-out infinite;
+  }
+
+  .mascot-happy .mascot-shadow {
+    animation: m-shadow-bounce 1.4s ease-in-out infinite;
+  }
+
+  .mascot-walking .mascot-shadow {
+    animation: m-shadow-walk 0.7s ease-in-out infinite;
+  }
+
+  @keyframes m-shadow {
+    0%, 100% { rx: 52; opacity: 0.12; }
+    50%      { rx: 46; opacity: 0.08; }
+  }
+
+  @keyframes m-shadow-bounce {
+    0%, 100% { rx: 52; opacity: 0.12; }
+    25%      { rx: 42; opacity: 0.06; }
+    55%      { rx: 56; opacity: 0.14; }
+  }
+
+  @keyframes m-shadow-walk {
+    0%, 100% { rx: 52; opacity: 0.12; }
+    50%      { rx: 48; opacity: 0.09; }
+  }
+
+  /* ═════════════════════════════════
+     SIDEBAR PLACEMENT
+     ═════════════════════════════════ */
   .sidebar-mascot {
     display: flex;
     justify-content: center;
-    padding: 1rem 0 0.5rem;
+    padding: 0.75rem 0 0.25rem;
     opacity: 0.92;
     transition: opacity var(--duration-normal) var(--ease-out),
       transform var(--duration-normal) var(--ease-out);
@@ -150,19 +371,23 @@
 
   .sidebar-mascot:hover {
     opacity: 1;
-    transform: scale(1.08);
+    transform: scale(1.06);
   }
 
-  /* ───── Hero mascot placement ───── */
+  /* ═════════════════════════════════
+     HERO PLACEMENT
+     ═════════════════════════════════ */
   .hero-mascot {
     position: relative;
     z-index: 1;
-    filter: drop-shadow(0 8px 24px rgb(99 102 241 / 0.35));
-    margin-inline-end: 1rem;
+    filter: drop-shadow(0 10px 28px rgb(99 102 241 / 0.35));
+    margin-inline-end: 0.5rem;
     flex-shrink: 0;
   }
 
-  /* ───── Respect reduced motion ───── */
+  /* ═════════════════════════════════
+     RESPECT REDUCED MOTION
+     ═════════════════════════════════ */
   @media (prefers-reduced-motion: reduce) {
     .mascot-svg,
     .mascot-glow,
@@ -173,13 +398,22 @@
     .mascot-pupil,
     .mascot-head,
     .mascot-mouth,
-    .mascot-wave-arm,
-    .mascot-orb-dot {
+    .mascot-arm,
+    .mascot-arm-l,
+    .mascot-arm-r,
+    .mascot-leg,
+    .mascot-leg-l,
+    .mascot-leg-r,
+    .mascot-shadow,
+    .mascot-orb-dot,
+    .mascot-body {
       animation: none !important;
     }
   }
 
-  /* ───── Hide hero mascot on mobile (too cramped) ───── */
+  /* ═════════════════════════════════
+     MOBILE: hide to save space
+     ═════════════════════════════════ */
   @media (max-width: 720px) {
     .hero-mascot {
       display: none;

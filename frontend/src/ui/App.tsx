@@ -46,9 +46,16 @@ export default function App() {
     (item) => item.kind === 'application_submitted',
   )
 
+  const mascotMood = discovery.isPending
+    ? 'thinking'
+    : discovery.isSuccess
+      ? 'happy'
+      : 'idle'
+
   return (
     <Layout
       apiConnected={health.isSuccess}
+      mascotMood={mascotMood}
       newestSubmission={newestSubmission}
       onDismissNotification={(id) => markNotificationRead.mutate(id)}
     >
