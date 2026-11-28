@@ -1,45 +1,53 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { NexoraMascot, type MascotMood } from './NexoraMascot'
 
-const ACTOR_WIDTH = 76
-const ACTOR_HEIGHT = 103
-const EDGE_PADDING = 28
-const WALK_SPEED_PX_PER_SEC = 95
+const ACTOR_WIDTH = 74
+const ACTOR_HEIGHT = 98
+const WALL_PADDING = 16
+const FLOOR_PADDING = 14
+
+// 2D Physics constants
+const GRAVITY = 1550 // px/s^2 downward acceleration
+const FLOOR_RESTITUTION = 0.38 // bounce elasticity on floor
+const WALL_RESTITUTION = 0.65 // bounce elasticity on side/top walls
+const GROUND_FRICTION = 7.5 // horizontal damping on ground when not walking
+const AIR_DRAG = 0.35 // subtle air resistance
+const WALK_SPEED = 135 // px/s target horizontal stroll speed
+const JUMP_IMPULSE = -560 // px/s upward velocity on jump
+const MAX_THROW_SPEED = 1100
 
 const QUIPS = [
+  'Wheee!',
   'Scouting fresh leads!',
-  'Checking source evidence...',
-  'Ready when you are!',
-  'On the hunt for roles!',
-  'Hi! Need a hand?',
+  'Gravity check: passed!',
+  'Ready to help!',
+  'Let’s find something great!',
 ]
 
-type Point = { x: number; y: number }
-
-function clampPosition(x: number, y: number): Point {
-  const maxX = Math.max(EDGE_PADDING, window.innerWidth - ACTOR_WIDTH - EDGE_PADDING)
-  const maxY = Math.max(EDGE_PADDING, window.innerHeight - ACTOR_HEIGHT - EDGE_PADDING)
-  return {
-    x: Math.min(Math.max(EDGE_PADDING, x), maxX),
-    y: Math.min(Math.max(EDGE_PADDING, y), maxY),
-  }
+type PhysicsState = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  grounded: boolean
+  facingLeft: boolean
+  squashX: number
+  squashY: number
+  // Autonomous behavior state
+  action: 'idle' | 'walk'
+  targetVx: number
+  nextDecisionAt: number
+  pauseMood: MascotMood
 }
 
-function randomWaypoint(current: Point): Point {
-  const maxX = Math.max(EDGE_PADDING, window.innerWidth - ACTOR_WIDTH - EDGE_PADDING)
-  const maxY = Math.max(EDGE_PADDING, window.innerHeight - ACTOR_HEIGHT - EDGE_PADDING)
-
-  // Pick a target at least ~140px away when space allows so walks feel purposeful
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const x = EDGE_PADDING + Math.random() * Math.max(1, maxX - EDGE_PADDING)
-    const y = EDGE_PADDING + Math.random() * Math.max(1, maxY - EDGE_PADDING)
-    if (Math.hypot(x - current.x, y - current.y) >= 140) {
-      return { x, y }
-    }
-  }
+function getBounds() {
+  const w = typeof window !== 'undefined' ? window.innerWidth : 1024
+  const h = typeof window !== 'undefined' ? window.innerHeight : 768
   return {
-    x: EDGE_PADDING + Math.random() * Math.max(1, maxX - EDGE_PADDING),
-    y: EDGE_PADDING + Math.random() * Math.max(1, maxY - EDGE_PADDING),
+    minX: WALL_PADDING,
+    maxX: Math.max(WALL_PADDING, w - ACTOR_WIDTH - WALL_PADDING),
+    minY: WALL_PADDING,
+    floorY: Math.max(WALL_PADDING, h - ACTOR_HEIGHT - FLOOR_PADDING),
   }
 }
 
@@ -56,27 +64,75 @@ type Props = {
 }
 
 /**
- * Free-roaming Nex mascot that strolls across the viewport, pauses to look around
- * or wave, flips to face its walking direction, and reacts when clicked.
+ * Single free-roaming cartoon Nex mascot driven by a 2D physics loop
+ * (gravity, floor & wall collisions, bounce restitution, friction,
+ * squash-and-stretch, autonomous walking/jumping, and drag-and-throw).
  */
 export function RoamingMascot({ moodOverride }: Props) {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
-  const [pos, setPos] = useState<Point>(() => {
-    if (typeof window === 'undefined') return { x: 40, y: 40 }
-    return clampPosition(window.innerWidth - ACTOR_WIDTH - 36, window.innerHeight - ACTOR_HEIGHT - 36)
-  })
-  const [facingLeft, setFacingLeft] = useState(false)
-  const [durationMs, setDurationMs] = useState(0)
-  const [roamMood, setRoamMood] = useState<MascotMood>('idle')
   const [quip, setQuip] = useState<string | null>(null)
+  const [renderState, setRenderState] = useState(() => {
+    const b = getBounds()
+    return {
+      x: b.maxX - 20,
+      y: b.floorY,
+      facingLeft: true,
+      squashX: 1,
+      squashY: 1,
+      mood: 'idle' as MascotMood,
+    }
+  })
 
-  const posRef = useRef(pos)
-  posRef.current = pos
+  const physRef = useRef<PhysicsState>((() => {
+    const b = getBounds()
+    return {
+      x: b.maxX - 20,
+      y: b.floorY,
+      vx: 0,
+      vy: 0,
+      grounded: true,
+      facingLeft: true,
+      squashX: 1,
+      squashY: 1,
+      action: 'idle',
+      targetVx: 0,
+      nextDecisionAt: 1200,
+      pauseMood: 'idle',
+    }
+  })())
 
-  const timerRef = useRef<number | null>(null)
+  const dragRef = useRef<{
+    active: boolean
+    pointerId: number | null
+    offsetX: number
+    offsetY: number
+    startX: number
+    startY: number
+    moved: boolean
+    lastX: number
+    lastY: number
+    lastTime: number
+    throwVx: number
+    throwVy: number
+  }>({
+    active: false,
+    pointerId: null,
+    offsetX: 0,
+    offsetY: 0,
+    startX: 0,
+    startY: 0,
+    moved: false,
+    lastX: 0,
+    lastY: 0,
+    lastTime: 0,
+    throwVx: 0,
+    throwVy: 0,
+  })
+
+  const moodOverrideRef = useRef(moodOverride)
+  moodOverrideRef.current = moodOverride
   const quipTimerRef = useRef<number | null>(null)
 
-  // Track prefers-reduced-motion changes
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -85,98 +141,273 @@ export function RoamingMascot({ moodOverride }: Props) {
     return () => mq.removeEventListener?.('change', onChange)
   }, [])
 
-  // Keep Nex inside the viewport when the window resizes
   useEffect(() => {
-    const onResize = () => {
-      setDurationMs(200)
-      setPos((prev) => clampPosition(prev.x, prev.y))
+    if (reducedMotion || typeof window === 'undefined') return
+
+    let rafId = 0
+    let lastTs = performance.now()
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000))
+      lastTs = now
+
+      const p = physRef.current
+      const bounds = getBounds()
+
+      if (!dragRef.current.active) {
+        // Autonomous AI decision when grounded
+        if (p.grounded && now >= p.nextDecisionAt) {
+          const roll = Math.random()
+          if (roll < 0.55) {
+            // Walk left or right (bias away from nearby walls)
+            const nearLeft = p.x < bounds.minX + 120
+            const nearRight = p.x > bounds.maxX - 120
+            const goLeft = nearRight ? true : nearLeft ? false : Math.random() < 0.5
+            p.action = 'walk'
+            p.targetVx = goLeft ? -WALK_SPEED : WALK_SPEED
+            p.facingLeft = goLeft
+            p.nextDecisionAt = now + 1400 + Math.random() * 2200
+
+            // Occasional playful hop while starting to walk
+            if (Math.random() < 0.35) {
+              p.vy = JUMP_IMPULSE * (0.75 + Math.random() * 0.25)
+              p.grounded = false
+              p.squashX = 0.86
+              p.squashY = 1.16
+            }
+          } else if (roll < 0.72) {
+            // Spontaneous jump in place
+            p.action = 'idle'
+            p.targetVx = 0
+            p.vy = JUMP_IMPULSE
+            p.grounded = false
+            p.squashX = 0.84
+            p.squashY = 1.18
+            p.pauseMood = 'happy'
+            p.nextDecisionAt = now + 1600 + Math.random() * 1400
+          } else {
+            // Pause and look around / wave / think
+            p.action = 'idle'
+            p.targetVx = 0
+            const moods: MascotMood[] = ['idle', 'waving', 'thinking', 'happy']
+            p.pauseMood = moods[Math.floor(Math.random() * moods.length)]
+            p.nextDecisionAt = now + 1800 + Math.random() * 2200
+          }
+        }
+
+        // Apply horizontal forces
+        if (p.grounded) {
+          if (p.action === 'walk') {
+            p.vx += (p.targetVx - p.vx) * Math.min(1, 10 * dt)
+          } else {
+            p.vx *= Math.max(0, 1 - GROUND_FRICTION * dt)
+            if (Math.abs(p.vx) < 2) p.vx = 0
+          }
+        } else {
+          // Air drag + gentle steering if walking
+          p.vx *= Math.max(0, 1 - AIR_DRAG * dt)
+          if (p.action === 'walk') {
+            p.vx += (p.targetVx - p.vx) * Math.min(1, 2.5 * dt)
+          }
+        }
+
+        // Apply gravity
+        p.vy += GRAVITY * dt
+
+        // Integrate position
+        p.x += p.vx * dt
+        p.y += p.vy * dt
+
+        // Left / right wall collisions
+        if (p.x <= bounds.minX) {
+          p.x = bounds.minX
+          p.vx = Math.abs(p.vx) * WALL_RESTITUTION
+          if (p.action === 'walk') {
+            p.targetVx = WALK_SPEED
+            p.facingLeft = false
+          }
+        } else if (p.x >= bounds.maxX) {
+          p.x = bounds.maxX
+          p.vx = -Math.abs(p.vx) * WALL_RESTITUTION
+          if (p.action === 'walk') {
+            p.targetVx = -WALK_SPEED
+            p.facingLeft = true
+          }
+        }
+
+        // Ceiling collision
+        if (p.y <= bounds.minY) {
+          p.y = bounds.minY
+          p.vy = Math.abs(p.vy) * WALL_RESTITUTION
+        }
+
+        // Floor collision with bounce + squash & stretch
+        if (p.y >= bounds.floorY) {
+          p.y = bounds.floorY
+          const impactVy = Math.abs(p.vy)
+          if (impactVy > 130) {
+            p.vy = -impactVy * FLOOR_RESTITUTION
+            p.grounded = false
+            const squashAmt = Math.min(0.28, impactVy / 2200)
+            p.squashX = 1 + squashAmt
+            p.squashY = 1 - squashAmt
+          } else {
+            if (!p.grounded && impactVy > 40) {
+              p.squashX = 1.12
+              p.squashY = 0.88
+            }
+            p.vy = 0
+            p.grounded = true
+          }
+        } else {
+          p.grounded = false
+        }
+
+        if (Math.abs(p.vx) > 15) {
+          p.facingLeft = p.vx < 0
+        }
+      }
+
+      // Recover squash & stretch smoothly back to (1, 1)
+      p.squashX += (1 - p.squashX) * Math.min(1, 12 * dt)
+      p.squashY += (1 - p.squashY) * Math.min(1, 12 * dt)
+
+      // Determine active cartoon mood
+      let mood: MascotMood = p.pauseMood
+      if (!p.grounded) {
+        mood = 'airborne'
+      } else if (Math.abs(p.vx) > 22) {
+        mood = 'walking'
+      } else if (moodOverrideRef.current && moodOverrideRef.current !== 'idle') {
+        mood = moodOverrideRef.current
+      }
+
+      setRenderState({
+        x: p.x,
+        y: p.y,
+        facingLeft: p.facingLeft,
+        squashX: p.squashX,
+        squashY: p.squashY,
+        mood,
+      })
+
+      rafId = window.requestAnimationFrame(step)
     }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
 
-  // Autonomous roam loop: walk -> pause (idle/waving/happy/thinking) -> walk
-  useEffect(() => {
-    if (reducedMotion) {
-      setRoamMood('idle')
-      setDurationMs(0)
-      return
-    }
-
-    let cancelled = false
-
-    const schedulePause = () => {
-      if (cancelled) return
-      const pauseMoods: MascotMood[] = ['idle', 'idle', 'waving', 'thinking', 'happy']
-      const picked = pauseMoods[Math.floor(Math.random() * pauseMoods.length)]
-      setRoamMood(picked)
-
-      const pauseMs = 1800 + Math.random() * 2400
-      timerRef.current = window.setTimeout(scheduleWalk, pauseMs)
-    }
-
-    const scheduleWalk = () => {
-      if (cancelled) return
-      const current = posRef.current
-      const next = randomWaypoint(current)
-      const dist = Math.hypot(next.x - current.x, next.y - current.y)
-      const travelMs = Math.max(1200, Math.round((dist / WALK_SPEED_PX_PER_SEC) * 1000))
-
-      setFacingLeft(next.x < current.x)
-      setDurationMs(travelMs)
-      setRoamMood('walking')
-      setPos(next)
-
-      timerRef.current = window.setTimeout(schedulePause, travelMs)
-    }
-
-    // Start first stroll shortly after mount
-    timerRef.current = window.setTimeout(scheduleWalk, 1400)
-
+    rafId = window.requestAnimationFrame(step)
     return () => {
-      cancelled = true
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+      window.cancelAnimationFrame(rafId)
       if (quipTimerRef.current !== null) window.clearTimeout(quipTimerRef.current)
     }
   }, [reducedMotion])
 
-  const handleInteract = () => {
-    const nextQuip = QUIPS[Math.floor(Math.random() * QUIPS.length)]
-    setQuip(nextQuip)
-    setRoamMood('happy')
-
+  const showQuip = (text: string) => {
+    setQuip(text)
     if (quipTimerRef.current !== null) window.clearTimeout(quipTimerRef.current)
-    quipTimerRef.current = window.setTimeout(() => {
-      setQuip(null)
-    }, 2400)
+    quipTimerRef.current = window.setTimeout(() => setQuip(null), 2200)
   }
 
-  // If external workflow is actively thinking/happy, reflect it unless currently walking
-  const activeMood: MascotMood =
-    moodOverride && moodOverride !== 'idle' && roamMood !== 'walking'
-      ? moodOverride
-      : roamMood
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (reducedMotion) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const p = physRef.current
+    const now = performance.now()
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      offsetX: e.clientX - p.x,
+      offsetY: e.clientY - p.y,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastTime: now,
+      throwVx: 0,
+      throwVy: 0,
+    }
+    p.vx = 0
+    p.vy = 0
+    p.grounded = false
+  }
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current
+    if (!d.active || d.pointerId !== e.pointerId) return
+    const now = performance.now()
+    const dt = Math.max(0.008, (now - d.lastTime) / 1000)
+
+    if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 6) {
+      d.moved = true
+    }
+
+    const bounds = getBounds()
+    const nextX = Math.min(Math.max(bounds.minX, e.clientX - d.offsetX), bounds.maxX)
+    const nextY = Math.min(Math.max(bounds.minY, e.clientY - d.offsetY), bounds.floorY)
+
+    d.throwVx = Math.max(-MAX_THROW_SPEED, Math.min(MAX_THROW_SPEED, (e.clientX - d.lastX) / dt))
+    d.throwVy = Math.max(-MAX_THROW_SPEED, Math.min(MAX_THROW_SPEED, (e.clientY - d.lastY) / dt))
+    d.lastX = e.clientX
+    d.lastY = e.clientY
+    d.lastTime = now
+
+    const p = physRef.current
+    p.x = nextX
+    p.y = nextY
+    if (Math.abs(d.throwVx) > 20) {
+      p.facingLeft = d.throwVx < 0
+    }
+  }
+
+  const handlePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current
+    if (!d.active || d.pointerId !== e.pointerId) return
+    d.active = false
+    d.pointerId = null
+    const p = physRef.current
+
+    if (!d.moved) {
+      // Click-to-jump impulse
+      p.vy = JUMP_IMPULSE * 1.05
+      p.vx = (Math.random() - 0.5) * 220
+      p.grounded = false
+      p.squashX = 0.82
+      p.squashY = 1.2
+      showQuip(QUIPS[Math.floor(Math.random() * QUIPS.length)])
+    } else {
+      // Release with throw velocity
+      p.vx = d.throwVx
+      p.vy = d.throwVy
+      p.grounded = false
+    }
+  }
 
   return (
     <div
       className="roaming-mascot"
       style={{
-        transform: `translate3d(${Math.round(pos.x)}px, ${Math.round(pos.y)}px, 0)`,
-        transitionDuration: `${durationMs}ms`,
+        transform: `translate3d(${Math.round(renderState.x)}px, ${Math.round(renderState.y)}px, 0)`,
       }}
-      onClick={handleInteract}
-      title="Click Nex!"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      title="Click or drag & toss Nex!"
       aria-hidden="true"
     >
       {quip && <div className="roaming-quip">{quip}</div>}
-      <div className={`roaming-flip ${facingLeft ? 'is-flipped' : ''}`}>
-        <NexoraMascot
-          size="sm"
-          mood={activeMood}
-          style={{ width: ACTOR_WIDTH, height: ACTOR_HEIGHT }}
-        />
+      <div
+        className="roaming-squash"
+        style={{ transform: `scale(${renderState.squashX.toFixed(3)}, ${renderState.squashY.toFixed(3)})` }}
+      >
+        <div className={`roaming-flip ${renderState.facingLeft ? 'is-flipped' : ''}`}>
+          <NexoraMascot
+            size="sm"
+            mood={renderState.mood}
+            style={{ width: ACTOR_WIDTH, height: ACTOR_HEIGHT }}
+          />
+        </div>
       </div>
     </div>
   )
 }
-
