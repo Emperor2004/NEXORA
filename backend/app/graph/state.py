@@ -2,15 +2,28 @@ from typing import Any, TypedDict
 
 
 class NexoraWorkflowState(TypedDict, total=False):
-    """Shared, inspectable state for one bounded NEXORA workflow run."""
+    """Shared, inspectable state for one bounded agentic NEXORA workflow run."""
 
     workflow_id: str
+    parent_task_id: str
     user_request: str
     allow_cloud_processing: bool
     candidate_profile_ref: str | None
     candidate_profile: dict[str, Any] | None
     max_results: int
     discovery_plan: dict[str, Any] | None
+    source_queries: list[dict[str, Any]]
+    pending_queries: list[Any]
+    seen_queries: list[str]
+    seen_urls: list[str]
+    search_report: dict[str, Any]
+    round_results: list[dict[str, Any]]
+    search_rounds: int
+    max_rounds: int
+    consecutive_low_yield: int
+    last_round_new_count: int
+    next_action: str
+    stop_reason: str
     discovery_candidates: list[dict[str, Any]]
     resolved_opportunities: list[dict[str, Any]]
     retrieved_documents: list[dict[str, Any]]

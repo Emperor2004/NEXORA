@@ -1,0 +1,120 @@
+{
+  "case_id": "emp-002",
+  "source_url": "https://careers.microsoft.com/us/en/job/1234567",
+  "snapshot_path": "models/evaluations/synthetic/snapshots/emp-002.html",
+  "snapshot_sha256": "d46a47364fc6767cd7c2de41d0ca354081978dde6e40aca5354c99a24496367b",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "employer_site",
+  "expected": {
+    "title": "Research Intern - Next-Generation AI Agents",
+    "employer": "Microsoft Research India",
+    "location": "Bengaluru, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "12 weeks",
+    "deadline": "2027-01-31",
+    "requirements": [
+      "PhD student in CS/AI/ML",
+      "Strong research record",
+      "Published papers preferred"
+    ],
+    "apply_url": "https://careers.microsoft.com/us/en/job/1234567"
+  },
+  "prediction": {
+    "title": "Research Intern - Next-Generation AI Agents",
+    "employer": "Microsoft Research India",
+    "location": "Bengaluru, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "12 weeks",
+    "deadline": "2027-01-31",
+    "requirements": [
+      "PhD student in CS/AI/ML",
+      "Strong research record",
+      "Published papers preferred"
+    ],
+    "apply_url": "https://careers.microsoft.com/us/en/job/1234567"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Artificial Intelligence & Machine Learning"
+    ],
+    "academic_years": [
+      "4th year",
+      "final year",
+      "7th semester"
+    ],
+    "cgpa": 6.45,
+    "nationality": null,
+    "current_location": "Pune, India",
+    "open_to_relocate": true,
+    "skills": [
+      "Python",
+      "SQL",
+      "Java",
+      "PyTorch",
+      "TensorFlow",
+      "Pandas",
+      "NumPy",
+      "DistilBERT fine-tuning",
+      "embeddings and reranking",
+      "RAG",
+      "LangChain",
+      "LangGraph",
+      "CrewAI",
+      "data cleaning and quality checks",
+      "dataset preparation",
+      "model evaluation",
+      "model benchmarking",
+      "DVC",
+      "FastAPI",
+      "Flask",
+      "REST APIs",
+      "MySQL",
+      "MongoDB Atlas",
+      "ChromaDB",
+      "Git",
+      "Linux",
+      "AWS",
+      "Azure",
+      "automated testing"
+    ],
+    "target_domains": [
+      "applied machine learning",
+      "data science",
+      "artificial intelligence"
+    ],
+    "preferred_locations": []
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "ineligible",
+  "eligibility_prediction": "ineligible",
+  "llm_calls": 2,
+  "input_tokens": 1800,
+  "output_tokens": 600,
+  "evidence": {
+    "title": "Research Intern - Next-Generation AI Agents",
+    "employer": "Microsoft Research India",
+    "location": "Bengaluru, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "12 weeks",
+    "deadline": "2027-01-31",
+    "requirements": "PhD student in CS/AI/ML",
+    "apply_url": null
+  },
+  "snapshot_text": "Research Intern - Next-Generation AI Agents | Microsoft Research India Careers Microsoft Research India &gt; Careers &gt; Internships Research Intern - Next-Generation AI Agents Microsoft Research India Bengaluru, India On-site Duration: 12 weeks Apply by: 2027-01-31 Minimum Qualifications PhD student in CS/AI/ML Strong research record Published papers preferred Apply for this role",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: employer_site.",
+  "labeled_by": "synthetic",
+  "label_date": "2026-11-12T18:00:00+00:00"
+}

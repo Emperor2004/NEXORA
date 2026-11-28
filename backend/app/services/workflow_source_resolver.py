@@ -8,9 +8,16 @@ from app.services.workflow_document_processor import WorkflowDocumentProcessor
 from app.services.workflow_matching import match_listing_candidates
 
 
+def _has_capacity(processor):
+    checker = getattr(processor, "has_capacity", None)
+    if callable(checker):
+        return checker()
+    return processor.attempted_documents < processor.max_results
+
+
 def resolve_search_results(search_results, processor: WorkflowDocumentProcessor):
     for result in search_results:
-        if processor.attempted_documents >= processor.max_results:
+        if not _has_capacity(processor):
             break
         source_url = result.get("url", "")
         normalized_source = normalize_url(source_url)
@@ -36,6 +43,9 @@ def resolve_search_results(search_results, processor: WorkflowDocumentProcessor)
 
 def _resolve_linkedin_listing(source_url, processor):
     try:
+        # Listing pages consume the same bounded fetch budget even if no exact
+        # individual job link can be matched from them.
+        processor.attempted_documents += 1
         page = extract_document(source_url)
         processor.retrieved_documents.append({
             "requested_url": source_url,
@@ -70,7 +80,7 @@ def _resolve_linkedin_listing(source_url, processor):
             "source_page_url": source_url,
         } for item in review)
         for candidate, link in matched:
-            if processor.attempted_documents >= processor.max_results:
+            if not _has_capacity(processor):
                 break
             processor.process(
                 link["job_url"],

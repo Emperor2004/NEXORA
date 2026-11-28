@@ -1,0 +1,120 @@
+{
+  "case_id": "gov-012",
+  "source_url": "https://www.stpi.in/internship-programme",
+  "snapshot_path": "models/evaluations/synthetic/snapshots/gov-012.html",
+  "snapshot_sha256": "a7919204a3de45d86d770d989ea9fd1a11429b1ac28d441d0526b1e32c5ad345",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "government",
+  "expected": {
+    "title": "STPI Internship - Software Technology Parks",
+    "employer": "Software Technology Parks of India (STPI)",
+    "location": "Noida, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "8 weeks",
+    "deadline": "2027-04-01",
+    "requirements": [
+      "B.Tech/BCA student",
+      "Software development interest",
+      "Indian nationality"
+    ],
+    "apply_url": "https://www.stpi.in/internship-programme"
+  },
+  "prediction": {
+    "title": "STPI Internship - Software Technology Parks",
+    "employer": "Software Technology Parks of India (STPI)",
+    "location": "Noida, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "8 weeks",
+    "deadline": null,
+    "requirements": [
+      "B.Tech/BCA student",
+      "Software development interest",
+      "Indian nationality"
+    ],
+    "apply_url": "https://www.stpi.in/internship-programme"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Artificial Intelligence & Machine Learning"
+    ],
+    "academic_years": [
+      "4th year",
+      "final year",
+      "7th semester"
+    ],
+    "cgpa": 6.45,
+    "nationality": null,
+    "current_location": "Pune, India",
+    "open_to_relocate": true,
+    "skills": [
+      "Python",
+      "SQL",
+      "Java",
+      "PyTorch",
+      "TensorFlow",
+      "Pandas",
+      "NumPy",
+      "DistilBERT fine-tuning",
+      "embeddings and reranking",
+      "RAG",
+      "LangChain",
+      "LangGraph",
+      "CrewAI",
+      "data cleaning and quality checks",
+      "dataset preparation",
+      "model evaluation",
+      "model benchmarking",
+      "DVC",
+      "FastAPI",
+      "Flask",
+      "REST APIs",
+      "MySQL",
+      "MongoDB Atlas",
+      "ChromaDB",
+      "Git",
+      "Linux",
+      "AWS",
+      "Azure",
+      "automated testing"
+    ],
+    "target_domains": [
+      "applied machine learning",
+      "data science",
+      "artificial intelligence"
+    ],
+    "preferred_locations": []
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1200,
+  "output_tokens": 400,
+  "evidence": {
+    "title": "STPI Internship - Software Technology Parks",
+    "employer": "Software Technology Parks of India (STPI)",
+    "location": "Noida, India",
+    "remote_policy": "On-site",
+    "stipend": null,
+    "duration": "8 weeks",
+    "deadline": "2027-04-01",
+    "requirements": "B.Tech/BCA student",
+    "apply_url": "https://www.stpi.in/internship-programme"
+  },
+  "snapshot_text": "STPI Internship - Software Technology Parks | Software Technology Parks of India (STPI) Software Technology Parks of India (STPI) STPI Internship - Software Technology Parks Organisation Software Technology Parks of India (STPI) Location Noida, India Mode On-site Stipend Not applicable Duration 8 weeks Last Date 2027-04-01 Eligibility B.Tech/BCA student Software development interest Indian nationality Apply online at: https://www.stpi.in/internship-programme",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: government.",
+  "labeled_by": "synthetic",
+  "label_date": "2026-11-12T18:00:00+00:00"
+}

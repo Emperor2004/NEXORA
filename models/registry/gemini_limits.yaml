@@ -1,0 +1,10 @@
+# Gemini quota limits template.
+# All fields must be explicitly verified against the Google AI Studio console before use.
+gemini:
+  gemini-3.8-flash:
+    rpm: null
+    tpm: null
+    rpd: null
+    verified_on: null
+    source: null
+

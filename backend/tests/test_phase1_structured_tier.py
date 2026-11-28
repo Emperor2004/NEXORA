@@ -91,7 +91,7 @@ class TestPhase1StructuredTier(unittest.TestCase):
         self.assertEqual(r["title"], "Machine Learning Intern")
         self.assertEqual(r["employer"], "Anthropic")
         self.assertEqual(r["location"], "San Francisco, CA, US")
-        self.assertEqual(r["duration"], "Internship")
+        self.assertIsNone(r["duration"])
         self.assertEqual(r["deadline"], "2027-03-01")
         self.assertEqual(r["stipend"], "USD 50 - 65 HOUR")
         self.assertIn("raw_snippet", r["evidence"])

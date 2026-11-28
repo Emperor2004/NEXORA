@@ -55,9 +55,10 @@ def _extract_location(val: Any) -> Optional[str]:
 
 
 def _extract_stipend(val: Any) -> Optional[str]:
+    """Extract salary/stipend without defaulting currency to USD."""
     if isinstance(val, dict):
-        val_type = val.get("@type", "")
-        currency = val.get("currency") or "USD"
+        currency = _clean_str(val.get("currency"))
+        curr_prefix = f"{currency} " if currency else ""
         value_spec = val.get("value")
         if isinstance(value_spec, dict):
             val_val = value_spec.get("value")
@@ -65,12 +66,12 @@ def _extract_stipend(val: Any) -> Optional[str]:
             min_v = value_spec.get("minValue")
             max_v = value_spec.get("maxValue")
             if min_v is not None and max_v is not None:
-                return f"{currency} {min_v} - {max_v} {unit_text}".strip()
+                return f"{curr_prefix}{min_v} - {max_v} {unit_text}".strip()
             if val_val is not None:
-                return f"{currency} {val_val} {unit_text}".strip()
+                return f"{curr_prefix}{val_val} {unit_text}".strip()
         elif value_spec is not None:
             unit_text = val.get("unitText") or ""
-            return f"{currency} {value_spec} {unit_text}".strip()
+            return f"{curr_prefix}{value_spec} {unit_text}".strip()
     elif isinstance(val, str) and val.strip():
         return val.strip()
     return None
@@ -90,6 +91,15 @@ def _find_job_postings(data: Any) -> List[Dict[str, Any]]:
     return postings
 
 
+def _make_evidence_item(val: Optional[str]) -> Optional[Dict[str, str]]:
+    if val is None:
+        return None
+    return {
+        "quote": str(val),
+        "source_location": "JSON-LD JobPosting",
+    }
+
+
 def extract_job_posting_jsonld(html: str) -> List[Dict[str, Any]]:
     """Extract all JobPosting entities from JSON-LD script blocks in HTML."""
     if not html:
@@ -106,7 +116,6 @@ def extract_job_posting_jsonld(html: str) -> List[Dict[str, Any]]:
         try:
             parsed = json.loads(raw_text)
         except Exception:
-            # Tolerant JSON repair: strip trailing commas, fix unescaped newlines
             try:
                 repaired = re.sub(r",\s*([}\]])", r"\1", raw_text)
                 parsed = json.loads(repaired)
@@ -124,22 +133,28 @@ def extract_job_posting_jsonld(html: str) -> List[Dict[str, Any]]:
             stipend = _extract_stipend(posting.get("baseSalary"))
             date_posted = _clean_str(posting.get("datePosted"))
             deadline = _clean_str(posting.get("validThrough"))
+            # Duration must NOT be derived from employmentType
             duration = None
-            if posting.get("employmentType"):
-                emp_type = posting["employmentType"]
-                if isinstance(emp_type, list):
-                    emp_type = ", ".join(emp_type)
-                if "INTERN" in str(emp_type).upper():
-                    duration = "Internship"
+
+            # Extract clean description text for LLM tier
+            description_raw = posting.get("description")
+            description_text = None
+            if description_raw:
+                try:
+                    desc_soup = BeautifulSoup(str(description_raw), "html.parser")
+                    raw_desc = desc_soup.get_text(separator=" ")
+                    description_text = _clean_str(re.sub(r"\s+", " ", raw_desc))
+                except Exception:
+                    description_text = _clean_str(re.sub(r"\s+", " ", str(description_raw)))
 
             raw_snippet = json.dumps(posting, ensure_ascii=False)
             evidence = {
-                "title": title,
-                "employer": employer,
-                "location": location,
-                "remote_policy": remote_policy,
-                "stipend": stipend,
-                "deadline": deadline,
+                "title": _make_evidence_item(title),
+                "employer": _make_evidence_item(employer),
+                "location": _make_evidence_item(location),
+                "remote_policy": _make_evidence_item(remote_policy),
+                "stipend": _make_evidence_item(stipend),
+                "deadline": _make_evidence_item(deadline),
                 "raw_snippet": raw_snippet,
             }
 
@@ -154,9 +169,9 @@ def extract_job_posting_jsonld(html: str) -> List[Dict[str, Any]]:
                 "deadline": deadline,
                 "date_posted": date_posted,
                 "apply_url": _clean_str(posting.get("url")),
+                "description": description_text,
                 "evidence": evidence,
                 "raw_posting": posting,
             })
 
     return results
-

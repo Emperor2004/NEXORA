@@ -34,7 +34,12 @@ class WorkflowPlannerTests(unittest.TestCase):
         self.assertEqual(result_plan, plan)
         self.assertEqual(result_sources, source_queries)
         self.assertEqual(len(queries), workflow_planner.MAX_SEARCH_QUERIES)
-        self.assertEqual(queries[:5], plan["search_queries"][:5])
+        self.assertEqual(
+            [item["query"] for item in queries[:4]],
+            plan["search_queries"][:4],
+        )
+        self.assertEqual(queries[0]["search_type"], "text")
+        self.assertEqual(queries[0]["adapter"], "planner")
         self.assertEqual(run["agent_name"], "discovery_planner")
         create_task.assert_called_once_with(
             "discovery_planner", "workflow-1", {

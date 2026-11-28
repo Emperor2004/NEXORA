@@ -1,4 +1,5 @@
-﻿import logging
+import logging
+import os
 import re
 
 from app.schemas.opportunity import OpportunityExtraction
@@ -29,6 +30,27 @@ def classify_document(
 
     if is_linkedin_login_wall(source_text):
         return "unknown", "linkedin_login_wall_without_vacancy_content"
+
+    # Greenhouse, Lever, Ashby, Workable ATS single job postings
+    if (
+        ("greenhouse.io" in url and any(p in url for p in ("/jobs/", "/job/")))
+        or ("lever.co" in url and any(p in url for p in ("/jobs/", "/job/", "jobs.lever.co/")))
+        or ("ashbyhq.com" in url and any(p in url for p in ("/jobs/", "/job/")))
+        or ("workable.com" in url and any(p in url for p in ("/j/", "/jobs/")))
+    ):
+        return "individual_announcement", "ats_single_job_posting"
+
+    # Single vs multiple JSON-LD JobPosting detection
+    if "application/ld+json" in text:
+        try:
+            from app.services.structured_extractors.jsonld import extract_job_posting_jsonld
+            postings = extract_job_posting_jsonld(source_text)
+            if len(postings) == 1:
+                return "individual_announcement", "json_ld_single_job_posting"
+            elif len(postings) > 1:
+                return "listing_page", "multiple_json_ld_job_postings"
+        except Exception:
+            pass
 
     # An individual LinkedIn vacancy detail page is not a search-results page.
     if "linkedin.com/jobs/view/" in url:
@@ -207,7 +229,10 @@ def evidence_supports_value(field_name: str, value, evidence_items: list[dict]) 
     if isinstance(value, bool):
         joined_quotes = " ".join(quotes)
         if field_name == "is_paid":
+            negative_pattern = r"\b(not\s+(?:a\s+)?paid|unpaid|no\s+stipend|without\s+(?:stipend|compensation)|volunteer|non[- ]remunerated)\b"
             if value:
+                if re.search(negative_pattern, joined_quotes, re.IGNORECASE):
+                    return False
                 return bool(re.search(
                     r"\b(paid|stipend|salary|compensation|remunerat\w*)\b|"
                     r"(?:INR|Rs\.?|₹)\s*\d",
@@ -215,7 +240,7 @@ def evidence_supports_value(field_name: str, value, evidence_items: list[dict]) 
                     re.IGNORECASE,
                 ))
             return bool(re.search(
-                r"\b(unpaid|not paid|no stipend|without compensation|volunteer)\b",
+                negative_pattern,
                 joined_quotes,
                 re.IGNORECASE,
             ))
@@ -413,6 +438,62 @@ def validate_and_sanitize_evidence(
     }
 
 
+def assemble_record(
+    source_title: str,
+    source_url: str,
+    source_type: str,
+    document_text: str,
+    document_kind: str,
+    classification_reason: str,
+    extraction: OpportunityExtraction | dict,
+    evidence_validation: dict | None = None,
+    truncated: bool = False,
+    metadata_evidence: list[dict] | None = None,
+) -> dict:
+    """Factored record assembly from extraction, validating evidence and setting status."""
+    if isinstance(extraction, dict):
+        extraction = OpportunityExtraction.model_validate(extraction)
+
+    if evidence_validation is None:
+        sanitized_extraction, evidence_result = validate_and_sanitize_evidence(
+            extraction=extraction,
+            source_text=document_text,
+            metadata_evidence=metadata_evidence,
+        )
+    else:
+        sanitized_extraction = extraction
+        evidence_result = evidence_validation
+
+    if document_kind == "individual_announcement":
+        if evidence_result.get("unsupported_fields"):
+            record_status = "needs_human_review"
+        else:
+            record_status = "candidate_for_human_review"
+    elif classification_reason == "linkedin_login_wall_without_vacancy_content":
+        record_status = "source_login_wall"
+    else:
+        record_status = "not_an_individual_opportunity"
+
+    return {
+        "source": {
+            "title": source_title,
+            "url": source_url,
+            "source_type": source_type,
+            "document_truncated": truncated,
+            "characters_analyzed": len(document_text),
+        },
+        "classification": {
+            "document_kind": document_kind,
+            "method": "deterministic_rules",
+            "reason": classification_reason,
+        },
+        "record_status": record_status,
+        "extraction": sanitized_extraction.model_dump(),
+        "evidence_validation": evidence_result,
+        "verification_status": "not_independently_verified",
+    }
+
+
 def extract_opportunity(
     source_text: str,
     source_url: str,
@@ -430,35 +511,67 @@ def extract_opportunity(
     document_kind, classification_reason = classify_document(
         source_title=source_title,
         source_url=source_url,
-        source_text=source_text
+        source_text=source_text,
     )
+
+    skip_llm_non_vacancy = os.getenv("NEXORA_SKIP_LLM_NON_VACANCY", "true").lower() in ("true", "1", "yes")
+    if skip_llm_non_vacancy and document_kind != "individual_announcement":
+        empty_extraction = OpportunityExtraction(document_kind=document_kind)
+        return assemble_record(
+            source_title=source_title,
+            source_url=source_url,
+            source_type=source_type,
+            document_text=source_text,
+            document_kind=document_kind,
+            classification_reason=classification_reason,
+            extraction=empty_extraction,
+        )
 
     if classification_reason == "linkedin_login_wall_without_vacancy_content":
         empty_extraction = OpportunityExtraction(document_kind="unknown")
-        return {
-            "source": {
-                "title": source_title,
-                "url": source_url,
-                "source_type": source_type,
-                "document_truncated": False,
-                "characters_analyzed": len(source_text),
-            },
-            "classification": {
-                "document_kind": "unknown",
-                "method": "deterministic_rules",
-                "reason": classification_reason,
-            },
-            "record_status": "source_login_wall",
-            "extraction": empty_extraction.model_dump(),
-            "evidence_validation": {
-                "field_validation": {},
-                "rejected_claims": [],
-                "unsupported_fields": [],
-                "recovered_fields": [],
-                "all_populated_fields_supported": True,
-            },
-            "verification_status": "not_independently_verified",
-        }
+        return assemble_record(
+            source_title=source_title,
+            source_url=source_url,
+            source_type=source_type,
+            document_text=source_text,
+            document_kind="unknown",
+            classification_reason=classification_reason,
+            extraction=empty_extraction,
+        )
+
+    # Deterministic cascade candidate check
+    from app.services.extraction_cascade import ExtractionCascade, to_extraction
+    cascade = ExtractionCascade()
+    candidates = cascade.candidates(source_text, url=source_url)
+    t1_cands = candidates.get("t1", [])
+
+    if t1_cands and len(t1_cands) == 1:
+        cand_dict = dict(t1_cands[0])
+        t2_cands = candidates.get("t2", [])
+        if t2_cands:
+            t2_fields = t2_cands[0].get("fields", {})
+            t2_evidence = t2_cands[0].get("evidence", {})
+            for k, v in t2_fields.items():
+                if k not in cand_dict or not cand_dict[k]:
+                    cand_dict[k] = v
+                    cand_dict.setdefault("evidence", {})[k] = t2_evidence.get(k, v)
+
+        cand_extraction = to_extraction(cand_dict, document_kind=document_kind)
+        sanitized_cand, cand_validation = validate_and_sanitize_evidence(
+            cand_extraction,
+            source_text,
+        )
+        if sanitized_cand.opportunity_title and sanitized_cand.organization:
+            return assemble_record(
+                source_title=source_title,
+                source_url=source_url,
+                source_type="json_ld" if source_type == "unknown" else source_type,
+                document_text=source_text,
+                document_kind=document_kind,
+                classification_reason=classification_reason,
+                extraction=sanitized_cand,
+                evidence_validation=cand_validation,
+            )
 
     # Keep the initial context bounded for the local 3B model.
     text_limit = 20_000
@@ -563,35 +676,14 @@ Use the source heading or PDF page reference in source_location.
 
     extraction = OpportunityExtraction.model_validate(raw_result)
 
-    sanitized_extraction, evidence_result = validate_and_sanitize_evidence(
+    return assemble_record(
+        source_title=source_title,
+        source_url=source_url,
+        source_type=source_type,
+        document_text=original_document_text,
+        document_kind=document_kind,
+        classification_reason=classification_reason,
         extraction=extraction,
-        source_text=original_document_text,
+        truncated=truncated,
         metadata_evidence=metadata_evidence,
     )
-
-    if document_kind == "individual_announcement":
-        if evidence_result["unsupported_fields"]:
-            record_status = "needs_human_review"
-        else:
-            record_status = "candidate_for_human_review"
-    else:
-        record_status = "not_an_individual_opportunity"
-
-    return {
-        "source": {
-            "title": source_title,
-            "url": source_url,
-            "source_type": source_type,
-            "document_truncated": truncated,
-            "characters_analyzed": len(document_text)
-        },
-        "classification": {
-            "document_kind": document_kind,
-            "method": "deterministic_rules",
-            "reason": classification_reason
-        },
-        "record_status": record_status,
-        "extraction": sanitized_extraction.model_dump(),
-        "evidence_validation": evidence_result,
-        "verification_status": "not_independently_verified"
-    }

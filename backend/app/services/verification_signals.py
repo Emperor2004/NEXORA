@@ -154,3 +154,67 @@ def vague_employer_signal(employer: Optional[str]) -> Dict[str, Any]:
         }
     return {"signal_name": "vague_employer", "triggered": False, "polarity": "positive", "evidence": employer, "confidence": 0.8, "weight": 1.0}
 
+
+def jsonld_visible_text_mismatch_signal(
+    jsonld_data: Optional[Dict[str, Any]],
+    visible_text: str,
+) -> Dict[str, Any]:
+    """Check for contradictions between structured JSON-LD data and the visible page text.
+
+    If JSON-LD claims an employer or title that is contradicted or absent from visible text,
+    this signal triggers with negative polarity.
+    """
+    if not jsonld_data or not visible_text:
+        return {
+            "signal_name": "jsonld_visible_text_mismatch",
+            "triggered": False,
+            "polarity": "positive",
+            "evidence": None,
+            "confidence": 0.5,
+            "weight": 2.0,
+        }
+
+    norm_visible = re.sub(r"[^a-z0-9]+", " ", visible_text.casefold()).strip()
+
+    title = jsonld_data.get("title")
+    employer = jsonld_data.get("employer")
+
+    title_norm = re.sub(r"[^a-z0-9]+", " ", str(title or "").casefold()).strip()
+    emp_norm = re.sub(r"[^a-z0-9]+", " ", str(employer or "").casefold()).strip()
+
+    emp_tokens = [t for t in emp_norm.split() if len(t) > 2]
+    title_tokens = [t for t in title_norm.split() if len(t) > 2]
+
+    emp_match = any(t in norm_visible for t in emp_tokens) if emp_tokens else True
+    title_match = any(t in norm_visible for t in title_tokens) if title_tokens else True
+
+    if not emp_match and emp_tokens:
+        return {
+            "signal_name": "jsonld_visible_text_mismatch",
+            "triggered": True,
+            "polarity": "negative",
+            "evidence": f"JSON-LD employer '{employer}' does not appear in visible page text",
+            "confidence": 0.9,
+            "weight": 3.5,
+        }
+
+    if not title_match and title_tokens:
+        return {
+            "signal_name": "jsonld_visible_text_mismatch",
+            "triggered": True,
+            "polarity": "negative",
+            "evidence": f"JSON-LD title '{title}' does not appear in visible page text",
+            "confidence": 0.85,
+            "weight": 3.0,
+        }
+
+    return {
+        "signal_name": "jsonld_visible_text_mismatch",
+        "triggered": False,
+        "polarity": "positive",
+        "evidence": "JSON-LD claims align with visible page text",
+        "confidence": 0.8,
+        "weight": 1.0,
+    }
+
+

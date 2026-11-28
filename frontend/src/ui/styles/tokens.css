@@ -1,0 +1,68 @@
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* Surfaces & Gradients */
+    --bg-canvas: #f5f6fb;
+    --bg-canvas-gradient: radial-gradient(circle at 12% 0%, rgb(79 70 229 / 0.08) 0%, transparent 42%),
+      radial-gradient(circle at 88% 8%, rgb(139 92 246 / 0.08) 0%, transparent 38%),
+      #f5f6fb;
+    --bg-surface: #ffffff;
+    --bg-card-gradient: linear-gradient(180deg, #ffffff 0%, #fafaff 100%);
+    --bg-subtle: #f8f8fd;
+    --bg-muted: #edeef9;
+    --bg-sidebar: linear-gradient(180deg, #13112b 0%, #1c1846 55%, #251d58 100%);
+    --bg-sidebar-hover: rgb(255 255 255 / 0.08);
+    --bg-sidebar-active: linear-gradient(90deg, rgb(99 102 241 / 0.32) 0%, rgb(139 92 246 / 0.16) 100%);
+    --bg-hero: linear-gradient(135deg, #3730a3 0%, #5b21b6 55%, #7c3aed 100%);
+    --bg-note: linear-gradient(135deg, #eef0ff 0%, #f3e8ff 100%);
+    --bg-notice: #fff5ee;
+    --bg-danger-soft: #fdf2f0;
+    --bg-warning-soft: #fef9ec;
+    --bg-success-soft: linear-gradient(135deg, #eef2ff 0%, #f3e8ff 100%);
+
+    /* Brand & Accents */
+    --accent-primary: #5246e5;
+    --accent-primary-hover: #4135c9;
+    --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    --accent-gradient-hover: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+    --accent-soft: linear-gradient(135deg, #e8eafe 0%, #f1e8ff 100%);
+    --accent-mint: #a78bfa;
+    --accent-amber: #e09145;
+
+    /* Text */
+    --text-primary: #18182f;
+    --text-secondary: #4a4c6e;
+    --text-muted: #6f7292;
+    --text-on-dark: #f4f5fc;
+    --text-on-dark-muted: #b0b3d6;
+    --text-danger: #a8382b;
+    --text-warning: #8f5b14;
+    --text-success: #4338ca;
+
+    /* Borders & Shadows */
+    --border-subtle: #e2e4f2;
+    --border-strong: #c8cbe2;
+    --border-focus: #5b47e6;
+    --shadow-xs: 0 1px 2px rgb(22 21 52 / 0.04);
+    --shadow-sm: 0 6px 16px rgb(49 46 129 / 0.08);
+    --shadow-md: 0 14px 32px rgb(79 70 229 / 0.14);
+
+    /* Typography */
+    --font-sans: 'DM Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-display: 'Manrope', 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Radii & Spacing */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-pill: 999px;
+    --sidebar-width: 260px;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-fast: 150ms;
+    --duration-normal: 220ms;
+  }
+}

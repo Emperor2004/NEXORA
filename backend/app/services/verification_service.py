@@ -33,13 +33,20 @@ def assess_verification(record: dict, corroborating_sources=None, source_text=""
         other_org = _norm(candidate.get("organization"))
         other_title = _norm(candidate.get("title"))
         other_host = (urlsplit(other_url).hostname or "").lower().removeprefix("www.")
-        official_other = (
+        official_other = bool(candidate.get("official_domain_match")) or (
             other_host.endswith((".gov.in", ".nic.in", ".ac.in", ".edu.in"))
             or bool(other_org and other_org in _norm(other_host))
         )
         if (official_other and other_host and other_host != host and org and title
                 and other_org == org and other_title == title):
-            corroboration.append({"url": other_url, "organization_match": True, "title_match": True})
+            corroboration.append({
+                "url": other_url,
+                "organization_match": True,
+                "title_match": True,
+                "evidence": candidate.get("evidence_quote") or candidate.get("snippet") or candidate.get("title"),
+                "source_adapter": candidate.get("source_adapter", "unknown"),
+                "evidence_status": candidate.get("evidence_status", "unverified_external_reference"),
+            })
 
     official_domain = kind["source_type"] in {"government_domain", "academic_domain"}
     organization_in_host = bool(org and (org in _norm(host) or _norm(host) in org))

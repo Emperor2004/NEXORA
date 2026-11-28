@@ -1,6 +1,7 @@
 """Structured LLM routing with lazy, serialized local inference."""
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 import importlib
 import json
 import logging
@@ -11,6 +12,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from app.services.llm_policy import canonical_data_class, provider_allowed
 from app.services.model_trace import (
     get_model_trace,
     record_fallback_reason,
@@ -19,11 +21,26 @@ from app.services.model_trace import (
     record_provider_attempt,
 )
 
-
 ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(ENV_PATH)
 
 logger = logging.getLogger("nexora.llm")
+
+_REAL_USAGE: ContextVar[dict | None] = ContextVar("real_usage", default=None)
+_PROCESS_ROUTER = None
+
+
+def get_process_router():
+    global _PROCESS_ROUTER
+    if _PROCESS_ROUTER is None:
+        from app.services.llm_router import LlmRouter
+        _PROCESS_ROUTER = LlmRouter()
+    return _PROCESS_ROUTER
+
+
+def set_process_router(router) -> None:
+    global _PROCESS_ROUTER
+    _PROCESS_ROUTER = router
 
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
@@ -154,6 +171,10 @@ def _generate_with_ollama(
     content = response.message.content
     if not content:
         raise RuntimeError("empty_response")
+    prompt_eval_count = getattr(response, "prompt_eval_count", None)
+    eval_count = getattr(response, "eval_count", None)
+    if prompt_eval_count is not None or eval_count is not None:
+        _REAL_USAGE.set({"tokens_in": prompt_eval_count, "tokens_out": eval_count})
     parsed = json.loads(content)
     record_model_call("ollama", OLLAMA_MODEL)
     return parsed
@@ -193,6 +214,12 @@ def _generate_with_gemini(
     )
     if not response.text:
         raise RuntimeError("empty_response")
+    usage = getattr(response, "usage_metadata", None)
+    if usage:
+        in_tok = getattr(usage, "prompt_token_count", None)
+        out_tok = getattr(usage, "candidates_token_count", None)
+        if in_tok is not None or out_tok is not None:
+            _REAL_USAGE.set({"tokens_in": in_tok, "tokens_out": out_tok})
     parsed = json.loads(response.text)
     record_model_call("gemini", GEMINI_MODEL)
     return parsed
@@ -208,15 +235,10 @@ def _model_for(provider: str) -> str:
     return GEMINI_MODEL if provider == "gemini" else OLLAMA_MODEL
 
 
-def _provider_allowed_for_privacy(provider, privacy_classification, allow_cloud_processing):
-    if provider != "gemini":
-        return True
-    if privacy_classification in {"candidate_profile", "sensitive"}:
-        # Search-brief consent is not consent to disclose private candidate data.
-        return False
-    if privacy_classification == "user_provided":
-        return allow_cloud_processing
-    return True
+def _provider_allowed_for_privacy(provider, privacy_classification, allow_cloud_processing, data_class=None):
+    from app.services.llm_policy import canonical_data_class, provider_allowed
+    cdclass = canonical_data_class(data_class, privacy_classification)
+    return provider_allowed(provider, cdclass, cloud_consent=bool(allow_cloud_processing))
 
 
 def generate_structured_output(
@@ -230,6 +252,7 @@ def generate_structured_output(
     *,
     privacy_classification: str | None = None,
     allow_cloud_processing: bool | None = None,
+    data_class: str | None = None,
 ) -> dict:
     execution_context = get_model_trace()
     if privacy_classification is None:
@@ -240,6 +263,9 @@ def generate_structured_output(
         allow_cloud_processing = bool(
             execution_context.get("allow_cloud_processing", False)
         )
+
+    # Compute data_class AFTER privacy_classification is defaulted from the trace
+    canonical_class = canonical_data_class(data_class, privacy_classification)
     record_prompt(system_prompt)
 
     provider_options = {}
@@ -253,13 +279,27 @@ def generate_structured_output(
         raise ValueError("Allowed provider policy is empty or contains an unsupported provider")
 
     def ensure_privacy_allowed(name):
-        if not _provider_allowed_for_privacy(
-            name, privacy_classification, allow_cloud_processing
-        ):
+        if not provider_allowed(name, canonical_class, cloud_consent=bool(allow_cloud_processing)):
+            if data_class == "CANDIDATE_PROFILE" and name in {"gemini", "cloud"}:
+                raise PermissionError("CANDIDATE_PROFILE routing to cloud provider is strictly prohibited")
             raise ProviderExecutionError("cloud_processing_not_authorized")
 
     def invoke(name):
         started = time.monotonic()
+        _REAL_USAGE.set(None)
+        router = get_process_router()
+        prompt_full = f"{system_prompt}\n\n{user_prompt}"
+
+        # Acquire quota and privacy permit for every provider attempt
+        permit = router.acquire(
+            task="structured_generation",
+            data_class=canonical_class,
+            provider=name,
+            model=_model_for(name),
+            prompt=prompt_full,
+            cloud_consent=bool(allow_cloud_processing),
+        )
+
         try:
             result = PROVIDERS[name](
                 system_prompt, user_prompt, output_schema, **provider_options
@@ -276,6 +316,7 @@ def generate_structured_output(
                 "LLM provider failed: provider=%s reason=%s resource_failure=%s",
                 name, reason, resource_failure or "none",
             )
+            permit.done(status="failed", error=error)
             raise
         except Exception as error:
             reason, resource_failure = classify_provider_error(error)
@@ -288,13 +329,24 @@ def generate_structured_output(
                 "LLM provider failed: provider=%s reason=%s resource_failure=%s",
                 name, reason, resource_failure or "none",
             )
+            permit.done(status="failed", error=error)
             raise ProviderExecutionError(
                 reason, resource_failure=resource_failure
             ) from error
+
         record_provider_attempt(
             name, _model_for(name), duration_seconds=time.monotonic() - started,
             outcome="succeeded",
         )
+        real_tokens = _REAL_USAGE.get()
+        if real_tokens:
+            permit.done(
+                status="success",
+                tokens_in=real_tokens.get("tokens_in"),
+                tokens_out=real_tokens.get("tokens_out"),
+            )
+        else:
+            permit.done(status="success")
         return result
 
     if provider is not None:
@@ -309,10 +361,12 @@ def generate_structured_output(
     privacy_allowed = tuple(
         name for name in allowed
         if _provider_allowed_for_privacy(
-            name, privacy_classification, allow_cloud_processing
+            name, privacy_classification, allow_cloud_processing, data_class=data_class
         )
     )
     if not privacy_allowed:
+        if data_class == "CANDIDATE_PROFILE" and all(p in {"gemini", "cloud"} for p in allowed):
+            raise PermissionError("CANDIDATE_PROFILE routing to cloud provider is strictly prohibited")
         raise ProviderExecutionError("privacy_policy_no_provider_available")
 
     primary = PRIMARY_PROVIDER if PRIMARY_PROVIDER in privacy_allowed else privacy_allowed[0]

@@ -16,6 +16,7 @@ from app.services.verification_signals import (
     free_email_contact_signal,
     off_platform_push_signal,
     vague_employer_signal,
+    jsonld_visible_text_mismatch_signal,
 )
 
 
@@ -26,6 +27,7 @@ def aggregate_verification(
     text: str,
     deadline: Optional[str] = None,
     as_of: Optional[str] = None,
+    jsonld_data: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     signals: List[Dict[str, Any]] = [
         domain_match_signal(canonical_domain, apply_url),
@@ -35,6 +37,8 @@ def aggregate_verification(
         off_platform_push_signal(text),
         vague_employer_signal(employer),
     ]
+    if jsonld_data:
+        signals.append(jsonld_visible_text_mismatch_signal(jsonld_data, text))
 
     negative_points = 0.0
     positive_points = 0.0

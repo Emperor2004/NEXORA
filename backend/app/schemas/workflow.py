@@ -9,6 +9,9 @@ class CandidateProfile(BaseModel):
     academic_years: list[str] = Field(default_factory=list, max_length=10)
     cgpa: float | None = Field(default=None, ge=0, le=10)
     nationality: str | None = Field(default=None, max_length=100)
+    current_location: str | None = Field(default=None, max_length=200)
+    open_to_relocate: bool | None = None
+    skills: list[str] = Field(default_factory=list, max_length=50)
     target_domains: list[str] = Field(default_factory=list, max_length=20)
     preferred_locations: list[str] = Field(default_factory=list, max_length=20)
 

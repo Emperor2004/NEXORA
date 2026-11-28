@@ -1,0 +1,120 @@
+{
+  "case_id": "jb-013",
+  "source_url": "https://www.internshala.com/internship/detail/rl-research-intern-5678",
+  "snapshot_path": "models/evaluations/synthetic/snapshots/jb-013.html",
+  "snapshot_sha256": "c910fa5ac3c328e2272a60cc28a378c5f416172e537762ccf49116b9058f5050",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "job_board_pdf",
+  "expected": {
+    "title": "Research Intern - Reinforcement Learning",
+    "employer": "DeepRL Labs",
+    "location": "Bengaluru, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹30,000/month",
+    "duration": "6 months",
+    "deadline": "2027-02-20",
+    "requirements": [
+      "MS/PhD in CS/Math",
+      "RL coursework (Sutton & Barto)",
+      "Python and JAX/PyTorch"
+    ],
+    "apply_url": "https://www.internshala.com/internship/detail/rl-research-intern-5678"
+  },
+  "prediction": {
+    "title": "Research Intern - Reinforcement Learning",
+    "employer": "DeepRL Labs",
+    "location": "Bengaluru, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹30,000/month",
+    "duration": "6 months",
+    "deadline": "2027-02-20",
+    "requirements": [
+      "MS/PhD in CS/Math",
+      "RL coursework (Sutton & Barto)",
+      "Python and JAX/PyTorch"
+    ],
+    "apply_url": "https://www.internshala.com/internship/detail/rl-research-intern-5678"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Artificial Intelligence & Machine Learning"
+    ],
+    "academic_years": [
+      "4th year",
+      "final year",
+      "7th semester"
+    ],
+    "cgpa": 6.45,
+    "nationality": null,
+    "current_location": "Pune, India",
+    "open_to_relocate": true,
+    "skills": [
+      "Python",
+      "SQL",
+      "Java",
+      "PyTorch",
+      "TensorFlow",
+      "Pandas",
+      "NumPy",
+      "DistilBERT fine-tuning",
+      "embeddings and reranking",
+      "RAG",
+      "LangChain",
+      "LangGraph",
+      "CrewAI",
+      "data cleaning and quality checks",
+      "dataset preparation",
+      "model evaluation",
+      "model benchmarking",
+      "DVC",
+      "FastAPI",
+      "Flask",
+      "REST APIs",
+      "MySQL",
+      "MongoDB Atlas",
+      "ChromaDB",
+      "Git",
+      "Linux",
+      "AWS",
+      "Azure",
+      "automated testing"
+    ],
+    "target_domains": [
+      "applied machine learning",
+      "data science",
+      "artificial intelligence"
+    ],
+    "preferred_locations": []
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "ineligible",
+  "eligibility_prediction": "ineligible",
+  "llm_calls": 2,
+  "input_tokens": 1400,
+  "output_tokens": 450,
+  "evidence": {
+    "title": "Research Intern - Reinforcement Learning",
+    "employer": "DeepRL Labs",
+    "location": "Bengaluru, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹30,000/month",
+    "duration": "6 months",
+    "deadline": "2027-02-20",
+    "requirements": "MS/PhD in CS/Math",
+    "apply_url": null
+  },
+  "snapshot_text": "Research Intern - Reinforcement Learning at DeepRL Labs | Internshala Internshala Research Intern - Reinforcement Learning DeepRL Labs Bengaluru, India Hybrid Stipend: ₹30,000/month Duration: 6 months Apply By: 2027-02-20 Skills & Requirements MS/PhD in CS/Math RL coursework (Sutton & Barto) Python and JAX/PyTorch Apply on Internshala",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: job_board_pdf.",
+  "labeled_by": "synthetic",
+  "label_date": "2026-11-12T18:00:00+00:00"
+}

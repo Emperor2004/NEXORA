@@ -1,0 +1,120 @@
+{
+  "case_id": "emp-004",
+  "source_url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/JR2027548",
+  "snapshot_path": "models/evaluations/synthetic/snapshots/emp-004.html",
+  "snapshot_sha256": "cb52b3a5470671206ac2675f81a5a4b3df6aa9db2e7627b25745045787e9361c",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "employer_site",
+  "expected": {
+    "title": "Deep Learning Scientist Intern - LLM and Agentic AI",
+    "employer": "NVIDIA",
+    "location": "Santa Clara, USA",
+    "remote_policy": "On-site",
+    "stipend": "$8,000/month",
+    "duration": "12 weeks (Summer 2027)",
+    "deadline": "2027-01-15",
+    "requirements": [
+      "PhD student in CS/AI",
+      "Deep learning research experience",
+      "PyTorch or JAX"
+    ],
+    "apply_url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/JR2027548"
+  },
+  "prediction": {
+    "title": "Deep Learning Scientist Intern - LLM and Agentic AI",
+    "employer": "NVIDIA",
+    "location": "Santa Clara, USA",
+    "remote_policy": "On-site",
+    "stipend": "$8,000/month",
+    "duration": "12 weeks (Summer 2027)",
+    "deadline": "2027-01-15",
+    "requirements": [
+      "PhD student in CS/AI",
+      "Deep learning research experience",
+      "PyTorch or JAX"
+    ],
+    "apply_url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/JR2027548"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Artificial Intelligence & Machine Learning"
+    ],
+    "academic_years": [
+      "4th year",
+      "final year",
+      "7th semester"
+    ],
+    "cgpa": 6.45,
+    "nationality": null,
+    "current_location": "Pune, India",
+    "open_to_relocate": true,
+    "skills": [
+      "Python",
+      "SQL",
+      "Java",
+      "PyTorch",
+      "TensorFlow",
+      "Pandas",
+      "NumPy",
+      "DistilBERT fine-tuning",
+      "embeddings and reranking",
+      "RAG",
+      "LangChain",
+      "LangGraph",
+      "CrewAI",
+      "data cleaning and quality checks",
+      "dataset preparation",
+      "model evaluation",
+      "model benchmarking",
+      "DVC",
+      "FastAPI",
+      "Flask",
+      "REST APIs",
+      "MySQL",
+      "MongoDB Atlas",
+      "ChromaDB",
+      "Git",
+      "Linux",
+      "AWS",
+      "Azure",
+      "automated testing"
+    ],
+    "target_domains": [
+      "applied machine learning",
+      "data science",
+      "artificial intelligence"
+    ],
+    "preferred_locations": []
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "ineligible",
+  "eligibility_prediction": "ineligible",
+  "llm_calls": 2,
+  "input_tokens": 1800,
+  "output_tokens": 600,
+  "evidence": {
+    "title": "Deep Learning Scientist Intern - LLM and Agentic AI",
+    "employer": "NVIDIA",
+    "location": "Santa Clara, USA",
+    "remote_policy": "On-site",
+    "stipend": "$8,000/month",
+    "duration": "12 weeks (Summer 2027)",
+    "deadline": "2027-01-15",
+    "requirements": "PhD student in CS/AI",
+    "apply_url": null
+  },
+  "snapshot_text": "Deep Learning Scientist Intern - LLM and Agentic AI | NVIDIA Careers NVIDIA &gt; Careers &gt; Internships Deep Learning Scientist Intern - LLM and Agentic AI NVIDIA Santa Clara, USA On-site $8,000/month Duration: 12 weeks (Summer 2027) Apply by: 2027-01-15 Minimum Qualifications PhD student in CS/AI Deep learning research experience PyTorch or JAX Apply for this role",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: employer_site.",
+  "labeled_by": "synthetic",
+  "label_date": "2026-11-12T18:00:00+00:00"
+}

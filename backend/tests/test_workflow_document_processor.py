@@ -100,6 +100,23 @@ class WorkflowDocumentProcessorTests(unittest.TestCase):
         run_task.assert_not_called()
         self.store.save_opportunity.assert_not_called()
 
+    def test_individual_record_without_title_or_organization_is_rejected(self):
+        invalid = extracted_record()
+        invalid["extraction"]["opportunity_title"] = None
+        self._patch_successful_agent(run_task=lambda *_: agent_result(invalid))
+
+        accepted = self.processor.process("https://careers.example/intern", "Intern", "company")
+
+        self.assertFalse(accepted)
+        self.assertEqual(self.processor.errors[0]["stage"], "extraction_validation")
+        self.assertEqual(self.processor.output_records[0]["record_status"], "needs_human_review")
+        self.store.save_opportunity.assert_not_called()
+
+    def test_non_vacancy_pages_do_not_exhaust_requested_opportunity_limit(self):
+        self.processor.attempted_documents = self.processor.max_results
+
+        self.assertTrue(self.processor.has_capacity())
+
     def test_duplicate_vacancy_adds_source_provenance_instead_of_second_record(self):
         self._patch_successful_agent()
         first_url = "https://careers.example/intern"

@@ -1,4 +1,5 @@
 ﻿from datetime import datetime, timezone
+import re
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 from ddgs import DDGS
@@ -6,6 +7,28 @@ from app.services.source_adapters import source_for_url
 
 
 TRACKING_PARAMETERS = {"gclid", "fbclid", "ref", "source"}
+
+
+def _result_relevance(result: dict) -> int:
+    """Prefer concrete vacancy pages before generic institution homepages."""
+    title = (result.get("title") or "").casefold()
+    snippet = (result.get("snippet") or "").casefold()
+    text = f"{title} {snippet}"
+    path = urlsplit(result.get("url") or "").path.casefold().strip("/")
+    score = 0
+    if any(term in title for term in ("internship", "intern", "trainee", "fellowship")):
+        score += 6
+    elif any(term in snippet for term in ("internship", "intern", "trainee", "fellowship")):
+        score += 2
+    if any(term in text for term in ("machine learning", "artificial intelligence", "data science", "computer vision")):
+        score += 3
+    if re.search(r"(?:jobs?|internships?)/(?:view/)?[^/]+", path):
+        score += 5
+    if not path:
+        score -= 5
+    if any(term in title for term in ("home", "about us", "portal", "contact")):
+        score -= 4
+    return score
 
 
 def normalize_url(url: str) -> str:
@@ -82,10 +105,22 @@ def search_internships(
 
     search_client = DDGS(timeout=15)
 
-    for query in queries:
+    for query_spec in queries:
+        if isinstance(query_spec, dict):
+            query = str(query_spec.get("query") or "").strip()
+            search_type = str(query_spec.get("search_type") or "text").casefold()
+            category = query_spec.get("adapter", "planner")
+        else:
+            query = str(query_spec).strip()
+            search_type = "text"
+            category = "planner"
+        if not query:
+            continue
 
         try:
-            search_results = list(search_client.text(
+            if search_type not in {"text", "news"}:
+                raise ValueError(f"Unsupported search type: {search_type}")
+            search_results = list(getattr(search_client, search_type)(
                 query=query,
                 region="in-en",
                 safesearch="moderate",
@@ -96,6 +131,8 @@ def search_internships(
             if not search_results:
                 query_reports.append({
                     "query": query,
+                    "adapter": category,
+                    "search_type": search_type,
                     "status": "no_results",
                     "result_count": 0
                 })
@@ -103,13 +140,22 @@ def search_internships(
 
             query_reports.append({
                 "query": query,
+                "adapter": category,
+                "search_type": search_type,
                 "status": "success",
                 "result_count": len(search_results)
             })
 
             for item in search_results:
 
-                normalized_url = normalize_url(item.get("href", ""))
+                if search_type == "news":
+                    news_text = f"{item.get('title') or ''} {item.get('body') or ''}".casefold()
+                    if not any(term in news_text for term in (
+                        "intern", "apprentice", "trainee", "fellowship"
+                    )):
+                        continue
+
+                normalized_url = normalize_url(item.get("href") or item.get("url") or "")
 
                 if not normalized_url:
                     continue
@@ -133,13 +179,21 @@ def search_internships(
 
                     if query not in existing["matched_queries"]:
                         existing["matched_queries"].append(query)
+                    if search_type not in existing["matched_search_types"]:
+                        existing["matched_search_types"].append(search_type)
+                    if category not in existing["matched_query_categories"]:
+                        existing["matched_query_categories"].append(category)
+                    if not existing.get("published_at") and item.get("date"):
+                        existing["published_at"] = item.get("date")
+                    if not existing.get("publisher") and item.get("source"):
+                        existing["publisher"] = item.get("source")
 
                     continue
 
                 results_by_url[normalized_url] = {
-                    "title": item.get("title", "").strip(),
+                    "title": (item.get("title") or "").strip(),
                     "url": normalized_url,
-                    "snippet": item.get("body", "").strip(),
+                    "snippet": (item.get("body") or "").strip(),
                     "domain": domain,
                     "source_type": classification["source_type"],
                     "official_domain": classification["official_domain"],
@@ -147,6 +201,10 @@ def search_internships(
                     "source_adapter": adapter["adapter"],
                     "original_source_url": normalized_url,
                     "matched_queries": [query],
+                    "matched_search_types": [search_type],
+                    "matched_query_categories": [category],
+                    "published_at": item.get("date"),
+                    "publisher": item.get("source"),
                     "collected_at": collected_at,
                     "evidence_status": "unverified_search_result"
                 }
@@ -158,6 +216,8 @@ def search_internships(
             if "no results found" in message.lower():
                 query_reports.append({
                     "query": query,
+                    "adapter": category,
+                    "search_type": search_type,
                     "status": "no_results",
                     "result_count": 0
                 })
@@ -165,12 +225,16 @@ def search_internships(
 
             query_reports.append({
                 "query": query,
+                "adapter": category,
+                "search_type": search_type,
                 "status": "error",
                 "result_count": 0
             })
 
             errors.append({
                 "query": query,
+                "adapter": category,
+                "search_type": search_type,
                 "error": message
             })
 
@@ -178,14 +242,27 @@ def search_internships(
 
     results.sort(
         key=lambda item: (
+            -_result_relevance(item),
             item["source_priority"],
             item["domain"],
-            item["title"].lower()
+            item["title"].lower(),
         )
     )
 
+    source_adapter_counts = {}
+    source_type_counts = {}
+    for item in results:
+        adapter_name = item.get("source_adapter", "web")
+        source_type_name = item.get("source_type", "other_domain")
+        source_adapter_counts[adapter_name] = source_adapter_counts.get(adapter_name, 0) + 1
+        source_type_counts[source_type_name] = source_type_counts.get(source_type_name, 0) + 1
+
     return {
         "provider": "DDGS",
+        "search_types_used": sorted({q["search_type"] for q in query_reports}),
+        "query_categories_used": sorted({q["adapter"] for q in query_reports}),
+        "source_adapters_found": source_adapter_counts,
+        "source_types_found": source_type_counts,
         "region": "in-en",
         "collected_at": collected_at,
         "queries_executed": len(queries),

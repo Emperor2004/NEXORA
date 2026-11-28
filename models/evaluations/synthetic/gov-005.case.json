@@ -1,0 +1,120 @@
+{
+  "case_id": "gov-005",
+  "source_url": "https://www.barc.gov.in/trainee/summer-intern.html",
+  "snapshot_path": "models/evaluations/synthetic/snapshots/gov-005.html",
+  "snapshot_sha256": "402c769c725e1211de3cdae3086cdb71e2db64b8574e4480a1a777f011d65538",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "government",
+  "expected": {
+    "title": "BARC Training School Summer Internship",
+    "employer": "Bhabha Atomic Research Centre (BARC)",
+    "location": "Mumbai, India",
+    "remote_policy": "On-site",
+    "stipend": "₹12,000/month",
+    "duration": "10 weeks",
+    "deadline": "2027-02-28",
+    "requirements": [
+      "B.Tech/MSc Physics/CS final year",
+      "Indian citizen",
+      "GATE score preferred"
+    ],
+    "apply_url": "https://www.barc.gov.in/trainee/summer-intern.html"
+  },
+  "prediction": {
+    "title": "BARC Training School Summer Internship",
+    "employer": "Bhabha Atomic Research Centre (BARC)",
+    "location": "Mumbai, India",
+    "remote_policy": "On-site",
+    "stipend": "₹12,000/month",
+    "duration": "10 weeks",
+    "deadline": "2027-02-28",
+    "requirements": [
+      "B.Tech/MSc Physics/CS final year",
+      "Indian citizen",
+      "GATE score preferred"
+    ],
+    "apply_url": "https://www.barc.gov.in/trainee/summer-intern.html"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Artificial Intelligence & Machine Learning"
+    ],
+    "academic_years": [
+      "4th year",
+      "final year",
+      "7th semester"
+    ],
+    "cgpa": 6.45,
+    "nationality": null,
+    "current_location": "Pune, India",
+    "open_to_relocate": true,
+    "skills": [
+      "Python",
+      "SQL",
+      "Java",
+      "PyTorch",
+      "TensorFlow",
+      "Pandas",
+      "NumPy",
+      "DistilBERT fine-tuning",
+      "embeddings and reranking",
+      "RAG",
+      "LangChain",
+      "LangGraph",
+      "CrewAI",
+      "data cleaning and quality checks",
+      "dataset preparation",
+      "model evaluation",
+      "model benchmarking",
+      "DVC",
+      "FastAPI",
+      "Flask",
+      "REST APIs",
+      "MySQL",
+      "MongoDB Atlas",
+      "ChromaDB",
+      "Git",
+      "Linux",
+      "AWS",
+      "Azure",
+      "automated testing"
+    ],
+    "target_domains": [
+      "applied machine learning",
+      "data science",
+      "artificial intelligence"
+    ],
+    "preferred_locations": []
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1200,
+  "output_tokens": 400,
+  "evidence": {
+    "title": "BARC Training School Summer Internship",
+    "employer": "Bhabha Atomic Research Centre (BARC)",
+    "location": "Mumbai, India",
+    "remote_policy": "On-site",
+    "stipend": "₹12,000/month",
+    "duration": "10 weeks",
+    "deadline": "2027-02-28",
+    "requirements": "B.Tech/MSc Physics/CS final year",
+    "apply_url": "https://www.barc.gov.in/trainee/summer-intern.html"
+  },
+  "snapshot_text": "BARC Training School Summer Internship | Bhabha Atomic Research Centre (BARC) Bhabha Atomic Research Centre (BARC) BARC Training School Summer Internship Organisation Bhabha Atomic Research Centre (BARC) Location Mumbai, India Mode On-site Stipend ₹12,000/month Duration 10 weeks Last Date 2027-02-28 Eligibility B.Tech/MSc Physics/CS final year Indian citizen GATE score preferred Apply online at: https://www.barc.gov.in/trainee/summer-intern.html",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: government.",
+  "labeled_by": "synthetic",
+  "label_date": "2026-11-12T18:00:00+00:00"
+}

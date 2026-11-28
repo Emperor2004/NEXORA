@@ -26,7 +26,7 @@ APPLICATION_TRANSITIONS = {
     "withdrawn": set(),
 }
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 MIGRATIONS = {
     1: (
         """CREATE TABLE IF NOT EXISTS opportunities (
@@ -195,6 +195,13 @@ class LocalOpportunityStore:
                                       if statement.strip())
                     migration_name = migration_path.name
                     checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
+                elif next_version == 8:
+                    migration_path = Path(__file__).with_name("migrations") / "008_application_notifications.sql"
+                    migration_sql = migration_path.read_text(encoding="utf-8")
+                    migration = tuple(statement.strip() for statement in migration_sql.split(";")
+                                      if statement.strip())
+                    migration_name = migration_path.name
+                    checksum = hashlib.sha256(migration_sql.encode("utf-8")).hexdigest()
                 else:
                     migration = MIGRATIONS.get(next_version)
                     migration_name = f"inline_v{next_version}"
@@ -215,6 +222,24 @@ class LocalOpportunityStore:
 
     @staticmethod
     def _identity(record):
+        use_v2_identity = os.getenv("NEXORA_IDENTITY_RESOLVER_V2", "false").lower() == "true"
+        if use_v2_identity:
+            try:
+                from app.services.identity_resolver import compute_identity_key
+                extraction = record.get("extraction", {})
+                source = record.get("source", {})
+                apply_url = source.get("url") or extraction.get("apply_url")
+                key = compute_identity_key(
+                    employer=extraction.get("organization"),
+                    title=extraction.get("opportunity_title"),
+                    location=extraction.get("location"),
+                    apply_url=apply_url,
+                )
+                source_url = normalize_url(source.get("url", ""))
+                return key[:24], key, source_url
+            except Exception:
+                pass
+
         source = record.get("source", {})
         extraction = record.get("extraction", {})
         source_url = normalize_url(source.get("url", ""))
@@ -558,7 +583,9 @@ class LocalOpportunityStore:
             """, (status, _json(evidence or {}), failure_reason, timestamp, attempt_id))
             if status == "submitted":
                 app_row = connection.execute(
-                    "SELECT status, notes FROM applications WHERE id = ?", (row["application_id"],)
+                    "SELECT a.status, o.title, o.organization FROM applications a "
+                    "JOIN opportunities o ON o.id = a.opportunity_id WHERE a.id = ?",
+                    (row["application_id"],),
                 ).fetchone()
                 old_status = app_row["status"]
                 connection.execute(
@@ -572,6 +599,22 @@ class LocalOpportunityStore:
                         VALUES (?, ?, ?, 'submitted', ?, ?)
                     """, (uuid4().hex, row["application_id"], old_status,
                           "Submission confirmed; evidence recorded", timestamp))
+                    role = app_row["title"] or "Application"
+                    employer = app_row["organization"]
+                    notification_id = uuid4().hex
+                    connection.execute("""
+                        INSERT INTO application_notifications
+                            (id, application_id, submission_attempt_id, kind,
+                             title, message, created_at)
+                        VALUES (?, ?, ?, 'application_submitted', ?, ?, ?)
+                    """, (
+                        notification_id,
+                        row["application_id"],
+                        attempt_id,
+                        f"Application submitted: {role}",
+                        f"A portal confirmation was recorded{f' from {employer}' if employer else ''}.",
+                        timestamp,
+                    ))
             elif status in {"submission_failed", "confirmation_unavailable"}:
                 app_row = connection.execute(
                     "SELECT status FROM applications WHERE id = ?", (row["application_id"],)
@@ -607,6 +650,31 @@ class LocalOpportunityStore:
             item["evidence"] = json.loads(item.pop("evidence_json"))
             results.append(item)
         return results
+
+    def list_application_notifications(self, *, limit=20, unread_only=False):
+        if not 1 <= limit <= 100:
+            raise ValueError("limit must be between 1 and 100")
+        query = "SELECT * FROM application_notifications"
+        if unread_only:
+            query += " WHERE read_at IS NULL"
+        query += " ORDER BY created_at DESC LIMIT ?"
+        with self._connect() as connection:
+            rows = connection.execute(query, (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def mark_application_notification_read(self, notification_id):
+        timestamp = _now()
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE application_notifications SET read_at = COALESCE(read_at, ?) WHERE id = ?",
+                (timestamp, notification_id),
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = connection.execute(
+                "SELECT * FROM application_notifications WHERE id = ?", (notification_id,)
+            ).fetchone()
+        return dict(row)
 
     def has_duplicate_submission(self, application_id, application_url):
         normalized_url = normalize_url(application_url)

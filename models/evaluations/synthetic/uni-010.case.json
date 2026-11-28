@@ -1,0 +1,120 @@
+{
+  "case_id": "uni-010",
+  "source_url": "https://www.iitkgp.ac.in/climate/intern-2027",
+  "snapshot_path": "models/evaluations/synthetic/snapshots/uni-010.html",
+  "snapshot_sha256": "eaa39db0c4a0c38fa08a18d5e49bd7aa5d7afc9397fd8e5ec7a954e17b092a39",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "university",
+  "expected": {
+    "title": "Summer Internship - AI for Climate Science",
+    "employer": "IIT Kharagpur, Centre for Climate Change",
+    "location": "Kharagpur, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹12,000/month",
+    "duration": "10 weeks",
+    "deadline": "2027-03-10",
+    "requirements": [
+      "B.Tech/MS in CS/Environmental/Earth Sciences",
+      "Python for data analysis",
+      "Interest in climate research"
+    ],
+    "apply_url": "https://www.iitkgp.ac.in/climate/intern-2027"
+  },
+  "prediction": {
+    "title": "Summer Internship - AI for Climate Science",
+    "employer": "IIT Kharagpur, Centre for Climate Change",
+    "location": "Kharagpur, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹12,000/month",
+    "duration": "10 weeks",
+    "deadline": "2027-03-10",
+    "requirements": [
+      "B.Tech/MS in CS/Environmental/Earth Sciences",
+      "Python for data analysis",
+      "Interest in climate research"
+    ],
+    "apply_url": "https://www.iitkgp.ac.in/climate/intern-2027"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Artificial Intelligence & Machine Learning"
+    ],
+    "academic_years": [
+      "4th year",
+      "final year",
+      "7th semester"
+    ],
+    "cgpa": 6.45,
+    "nationality": null,
+    "current_location": "Pune, India",
+    "open_to_relocate": true,
+    "skills": [
+      "Python",
+      "SQL",
+      "Java",
+      "PyTorch",
+      "TensorFlow",
+      "Pandas",
+      "NumPy",
+      "DistilBERT fine-tuning",
+      "embeddings and reranking",
+      "RAG",
+      "LangChain",
+      "LangGraph",
+      "CrewAI",
+      "data cleaning and quality checks",
+      "dataset preparation",
+      "model evaluation",
+      "model benchmarking",
+      "DVC",
+      "FastAPI",
+      "Flask",
+      "REST APIs",
+      "MySQL",
+      "MongoDB Atlas",
+      "ChromaDB",
+      "Git",
+      "Linux",
+      "AWS",
+      "Azure",
+      "automated testing"
+    ],
+    "target_domains": [
+      "applied machine learning",
+      "data science",
+      "artificial intelligence"
+    ],
+    "preferred_locations": []
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1200,
+  "output_tokens": 400,
+  "evidence": {
+    "title": "Summer Internship - AI for Climate Science",
+    "employer": "IIT Kharagpur, Centre for Climate Change",
+    "location": "Kharagpur, India",
+    "remote_policy": "Hybrid",
+    "stipend": "₹12,000/month",
+    "duration": "10 weeks",
+    "deadline": "2027-03-10",
+    "requirements": "B.Tech/MS in CS/Environmental/Earth Sciences",
+    "apply_url": "https://www.iitkgp.ac.in/climate/intern-2027"
+  },
+  "snapshot_text": "Summer Internship - AI for Climate Science | IIT Kharagpur, Centre for Climate Change IIT Kharagpur, Centre for Climate Change Summer Internship - AI for Climate Science Location: Kharagpur, India Mode: Hybrid Fellowship/Stipend: ₹12,000/month Duration: 10 weeks Last date to apply: 2027-03-10 Eligibility Criteria B.Tech/MS in CS/Environmental/Earth Sciences Python for data analysis Interest in climate research How to Apply Interested candidates may apply through the official portal: https://www.iitkgp.ac.in/climate/intern-2027",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: university.",
+  "labeled_by": "synthetic",
+  "label_date": "2026-11-12T18:00:00+00:00"
+}

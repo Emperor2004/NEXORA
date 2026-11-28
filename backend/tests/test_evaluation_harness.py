@@ -58,11 +58,11 @@ class EvaluationHarnessTests(unittest.TestCase):
             store = LocalOpportunityStore(db)
             with store._connect() as connection:
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM eval_runs").fetchone()[0], 2)
-                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 7)
+                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 8)
                 self.assertEqual(
                     [row[0] for row in connection.execute(
                         "SELECT version FROM schema_migrations ORDER BY version"
-                    )], [1, 2, 3, 4, 5, 6, 7],
+                    )], [1, 2, 3, 4, 5, 6, 7, 8],
                 )
 
     def test_snapshot_capture_requires_explicit_network_opt_in(self):
@@ -76,13 +76,19 @@ class EvaluationHarnessTests(unittest.TestCase):
         parsed = urlsplit("https://example.org/job?utm_source=search&ref=portal#section")
         self.assertEqual(sanitized_url(parsed), "https://example.org/job?ref=portal")
 
-    def test_all_gold_cases_load_and_meet_baseline_eligibility(self):
+    def test_all_cases_load_and_baseline_eligibility_gates_synthetic(self):
         cases = load_cases()
         self.assertGreaterEqual(len(cases), 60)
         cov = coverage(cases)
-        self.assertTrue(cov["baseline_eligible"])
+        # Synthetic cases must not be certified as baseline eligible
+        self.assertFalse(cov["baseline_eligible"])
         self.assertEqual(len(cov["missing_source_types"]), 0)
         self.assertEqual(set(cov["source_types"]), {"ats", "university", "government", "employer_site", "job_board_pdf"})
+
+        # If labeled_by is human, 60+ cases across all 5 strata are baseline eligible
+        human_cases = [dict(c, labeled_by="human") for c in cases]
+        cov_human = coverage(human_cases)
+        self.assertTrue(cov_human["baseline_eligible"])
 
 
 if __name__ == "__main__":

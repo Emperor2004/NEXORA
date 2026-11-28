@@ -1,0 +1,120 @@
+{
+  "case_id": "jb-002",
+  "source_url": "https://in.indeed.com/viewjob?jk=abc123def456",
+  "snapshot_path": "models/evaluations/synthetic/snapshots/jb-002.html",
+  "snapshot_sha256": "c55d68db36e413abaa62821eb3febecd96afbe53b8672c522a0b66acdbe3ad54",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "job_board_pdf",
+  "expected": {
+    "title": "GenAI / LLM / Vision AI Intern",
+    "employer": "TechForward Labs",
+    "location": "Remote",
+    "remote_policy": "Remote",
+    "stipend": "₹15,000/month",
+    "duration": "3 months",
+    "deadline": "2027-03-15",
+    "requirements": [
+      "LLM and RAG experience",
+      "Vision AI familiarity",
+      "Python and document AI"
+    ],
+    "apply_url": "https://in.indeed.com/viewjob?jk=abc123def456"
+  },
+  "prediction": {
+    "title": "GenAI / LLM / Vision AI Intern",
+    "employer": "TechForward Labs",
+    "location": "Remote",
+    "remote_policy": "Remote",
+    "stipend": "₹15,000/month",
+    "duration": "3 months",
+    "deadline": "2027-03-15",
+    "requirements": [
+      "LLM and RAG experience",
+      "Vision AI familiarity",
+      "Python and document AI"
+    ],
+    "apply_url": "https://in.indeed.com/viewjob?jk=abc123def456"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Artificial Intelligence & Machine Learning"
+    ],
+    "academic_years": [
+      "4th year",
+      "final year",
+      "7th semester"
+    ],
+    "cgpa": 6.45,
+    "nationality": null,
+    "current_location": "Pune, India",
+    "open_to_relocate": true,
+    "skills": [
+      "Python",
+      "SQL",
+      "Java",
+      "PyTorch",
+      "TensorFlow",
+      "Pandas",
+      "NumPy",
+      "DistilBERT fine-tuning",
+      "embeddings and reranking",
+      "RAG",
+      "LangChain",
+      "LangGraph",
+      "CrewAI",
+      "data cleaning and quality checks",
+      "dataset preparation",
+      "model evaluation",
+      "model benchmarking",
+      "DVC",
+      "FastAPI",
+      "Flask",
+      "REST APIs",
+      "MySQL",
+      "MongoDB Atlas",
+      "ChromaDB",
+      "Git",
+      "Linux",
+      "AWS",
+      "Azure",
+      "automated testing"
+    ],
+    "target_domains": [
+      "applied machine learning",
+      "data science",
+      "artificial intelligence"
+    ],
+    "preferred_locations": []
+  },
+  "is_open_label": true,
+  "is_open_prediction": true,
+  "risk_label": "legit",
+  "risk_prediction": "legit",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1400,
+  "output_tokens": 450,
+  "evidence": {
+    "title": "GenAI / LLM / Vision AI Intern",
+    "employer": "TechForward Labs",
+    "location": "Remote",
+    "remote_policy": "Remote",
+    "stipend": "₹15,000/month",
+    "duration": "3 months",
+    "deadline": "2027-03-15",
+    "requirements": "LLM and RAG experience",
+    "apply_url": null
+  },
+  "snapshot_text": "GenAI / LLM / Vision AI Intern at TechForward Labs | Indeed Indeed GenAI / LLM / Vision AI Intern TechForward Labs Remote Remote Stipend: ₹15,000/month Duration: 3 months Apply By: 2027-03-15 Skills & Requirements LLM and RAG experience Vision AI familiarity Python and document AI Apply on Indeed",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: job_board_pdf.",
+  "labeled_by": "synthetic",
+  "label_date": "2026-11-12T18:00:00+00:00"
+}

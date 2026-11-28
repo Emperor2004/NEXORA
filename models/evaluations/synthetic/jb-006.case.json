@@ -1,0 +1,120 @@
+{
+  "case_id": "jb-006",
+  "source_url": "https://in.linkedin.com/jobs/view/ai-intern-entry-level-4468499609",
+  "snapshot_path": "models/evaluations/synthetic/snapshots/jb-006.html",
+  "snapshot_sha256": "fad4d6f80f045b1bcf73c94169d59341b9b247c631670b6a7babe549b3106418",
+  "fetched_at": "2026-11-12T18:00:00+00:00",
+  "source_type": "job_board_pdf",
+  "expected": {
+    "title": "AI Intern (Entry Level)",
+    "employer": "MediNex Workforce",
+    "location": "India",
+    "remote_policy": "Remote",
+    "stipend": null,
+    "duration": null,
+    "deadline": "2026-09-20",
+    "requirements": [
+      "Python and AI/ML basics",
+      "Generative AI interest",
+      "Fresher friendly"
+    ],
+    "apply_url": "https://in.linkedin.com/jobs/view/ai-intern-entry-level-4468499609"
+  },
+  "prediction": {
+    "title": "AI Intern (Entry Level)",
+    "employer": "MediNex Workforce",
+    "location": "India",
+    "remote_policy": "Remote",
+    "stipend": null,
+    "duration": null,
+    "deadline": "2026-09-20",
+    "requirements": [
+      "Python and AI/ML basics",
+      "Generative AI interest",
+      "Fresher friendly"
+    ],
+    "apply_url": "https://in.linkedin.com/jobs/view/ai-intern-entry-level-4468499609"
+  },
+  "candidate_profile": {
+    "degrees": [
+      "B.Tech"
+    ],
+    "branches": [
+      "Artificial Intelligence & Machine Learning"
+    ],
+    "academic_years": [
+      "4th year",
+      "final year",
+      "7th semester"
+    ],
+    "cgpa": 6.45,
+    "nationality": null,
+    "current_location": "Pune, India",
+    "open_to_relocate": true,
+    "skills": [
+      "Python",
+      "SQL",
+      "Java",
+      "PyTorch",
+      "TensorFlow",
+      "Pandas",
+      "NumPy",
+      "DistilBERT fine-tuning",
+      "embeddings and reranking",
+      "RAG",
+      "LangChain",
+      "LangGraph",
+      "CrewAI",
+      "data cleaning and quality checks",
+      "dataset preparation",
+      "model evaluation",
+      "model benchmarking",
+      "DVC",
+      "FastAPI",
+      "Flask",
+      "REST APIs",
+      "MySQL",
+      "MongoDB Atlas",
+      "ChromaDB",
+      "Git",
+      "Linux",
+      "AWS",
+      "Azure",
+      "automated testing"
+    ],
+    "target_domains": [
+      "applied machine learning",
+      "data science",
+      "artificial intelligence"
+    ],
+    "preferred_locations": []
+  },
+  "is_open_label": false,
+  "is_open_prediction": false,
+  "risk_label": "unknown",
+  "risk_prediction": "unknown",
+  "resolved_label": true,
+  "resolved_prediction": true,
+  "duplicate_label": false,
+  "duplicate_prediction": false,
+  "eligibility_label": "eligible",
+  "eligibility_prediction": "eligible",
+  "llm_calls": 2,
+  "input_tokens": 1400,
+  "output_tokens": 450,
+  "evidence": {
+    "title": "AI Intern (Entry Level)",
+    "employer": "MediNex Workforce",
+    "location": "India",
+    "remote_policy": "Remote",
+    "stipend": null,
+    "duration": null,
+    "deadline": "2026-09-20",
+    "requirements": "Python and AI/ML basics",
+    "apply_url": null
+  },
+  "snapshot_text": "AI Intern (Entry Level) at MediNex Workforce | LinkedIn LinkedIn AI Intern (Entry Level) MediNex Workforce India Remote Stipend: Unpaid / Not disclosed Duration: Not specified Apply By: 2026-09-20 Skills & Requirements Python and AI/ML basics Generative AI interest Fresher friendly Apply on LinkedIn",
+  "notes": "SYNTHETIC case for Phase 0 harness. Pre-filled expected fields are CANDIDATES for human review — not human-verified ground truth. Source type: job_board_pdf.",
+  "labeled_by": "synthetic",
+  "label_date": "2026-11-12T18:00:00+00:00"
+}

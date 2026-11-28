@@ -104,7 +104,10 @@ def supervisor_node(state, config=None):
 
     workflow_result = result.structured_output
     summary = workflow_result.get("summary", {})
-    workflow_status = "partial" if summary.get("failures", 0) else "succeeded"
+    if summary.get("sources_discovered") == 0:
+        workflow_status = "no_results"
+    else:
+        workflow_status = "partial" if summary.get("failures", 0) else "succeeded"
     audit_result = result.model_copy(update={
         "status": workflow_status,
         "structured_output": {"summary": summary},

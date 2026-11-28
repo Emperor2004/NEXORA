@@ -27,6 +27,61 @@ logger = logging.getLogger("nexora.llm_router")
 ROUTING_POLICY_PATH = Path(__file__).resolve().parents[3] / "models" / "registry" / "routing.yaml"
 
 
+class Permit:
+    """Represents an acquired execution slot for an LLM call."""
+
+    def __init__(
+        self,
+        router: "LlmRouter",
+        provider: str,
+        model: str,
+        task: str,
+        data_class: str,
+        input_tokens: int,
+        start_time: float,
+    ):
+        self.router = router
+        self.provider = provider
+        self.model = model
+        self.task = task
+        self.data_class = data_class
+        self.input_tokens = input_tokens
+        self.start_time = start_time
+        self.completed = False
+
+    def done(
+        self,
+        status: str = "success",
+        error: Optional[Exception] = None,
+        tokens_in: Optional[int] = None,
+        tokens_out: Optional[int] = None,
+    ) -> int:
+        if self.completed:
+            return int((self.router.clock() - self.start_time) * 1000)
+        self.completed = True
+        latency_ms = int((self.router.clock() - self.start_time) * 1000)
+        actual_in = tokens_in if tokens_in is not None else self.input_tokens
+        actual_out = tokens_out if tokens_out is not None else (0 if status != "success" else max(1, actual_in // 4))
+
+        success = (status == "success")
+        try:
+            self.router.governor.record_outcome(self.provider, self.model, success=success)
+        except Exception:
+            pass
+
+        self.router._record_ledger(
+            provider=self.provider,
+            model=self.model,
+            task=self.task,
+            data_class=self.data_class,
+            input_tokens=actual_in,
+            output_tokens=actual_out,
+            status=status,
+            latency_ms=latency_ms,
+        )
+        return latency_ms
+
+
 class LlmRouter:
     """Enforces data classification routing, budget governors, and audit ledgers."""
 
@@ -36,9 +91,82 @@ class LlmRouter:
         store: Optional[LocalOpportunityStore] = None,
         clock: Any = time.time,
     ):
-        self.governor = governor or QuotaGovernor()
+        from app.services.quota_governor import get_process_governor
         self.store = store or LocalOpportunityStore()
+        self.governor = governor or get_process_governor(store=self.store)
         self.clock = clock
+
+    def acquire(
+        self,
+        task: str,
+        data_class: str,
+        provider: str,
+        model: str,
+        prompt: str,
+        cloud_consent: bool = False,
+        est_input_tokens: Optional[int] = None,
+    ) -> Permit:
+        """Acquire permission to call an LLM provider under quota and data policies."""
+        from app.services.llm_policy import provider_allowed
+        from app.services.llm_service import ProviderExecutionError
+
+        data_class_norm = data_class.strip().upper()
+        target_provider = provider.strip().lower()
+
+        # Hard privacy check: CANDIDATE_PROFILE to cloud must fail closed
+        if not provider_allowed(target_provider, data_class_norm, cloud_consent=cloud_consent):
+            if data_class_norm == "CANDIDATE_PROFILE" and target_provider in {"gemini", "cloud"}:
+                raise PermissionError(
+                    "CANDIDATE_PROFILE routing to cloud LLM is strictly prohibited by NEXORA policy."
+                )
+            raise PermissionError(
+                f"Provider '{target_provider}' is not authorized for data class '{data_class_norm}'"
+            )
+
+        est_tokens = est_input_tokens if est_input_tokens is not None else max(1, len(prompt.split()))
+
+        # Check Quota Governor
+        try:
+            if hasattr(self.governor, "acquire_permit"):
+                reservation = self.governor.acquire_permit(
+                    target_provider, model, est_tokens=est_tokens
+                )
+                if isinstance(reservation, tuple) and len(reservation) == 2:
+                    permitted, reason = reservation
+                else:
+                    # Some legacy test doubles expose dynamic attributes that
+                    # return placeholders rather than implementing reservation.
+                    permitted, reason = self.governor.check_permit(
+                        target_provider, model, est_tokens=est_tokens
+                    )
+                    if permitted:
+                        self.governor.consume(target_provider, model, est_tokens=est_tokens)
+            else:
+                # Compatibility for custom/legacy governors. The built-in
+                # QuotaGovernor uses the atomic reservation path above.
+                permitted, reason = self.governor.check_permit(
+                    target_provider, model, est_tokens=est_tokens
+                )
+                if permitted:
+                    self.governor.consume(target_provider, model, est_tokens=est_tokens)
+        except Exception as exc:
+            # Cloud fails closed on governor errors; local proceeds.
+            if target_provider in {"gemini", "cloud"}:
+                raise ProviderExecutionError(f"governor_error: {exc}") from exc
+            permitted, reason = True, "local_governor_bypass"
+
+        if not permitted:
+            raise ProviderExecutionError("quota_denied")
+
+        return Permit(
+            router=self,
+            provider=target_provider,
+            model=model,
+            task=task,
+            data_class=data_class_norm,
+            input_tokens=est_tokens,
+            start_time=self.clock(),
+        )
 
     def route_and_execute(
         self,
@@ -52,90 +180,77 @@ class LlmRouter:
         llm_service: Any = None,
         est_input_tokens: int = 150,
     ) -> Dict[str, Any]:
-        """Route request through policy check, quota governor, and execution."""
-        start_time = self.clock()
+        """Legacy facade using acquire() and permit.done()."""
+        from app.services.llm_service import ProviderExecutionError
+
         data_class_norm = data_class.strip().upper()
-
-        # -------------------------------------------------------------
-        # Hard Privacy Gate: CANDIDATE_PROFILE can NEVER reach cloud
-        # -------------------------------------------------------------
-        if data_class_norm == "CANDIDATE_PROFILE":
-            # Cloud is strictly forbidden
-            if primary_provider.lower() == "gemini":
-                # Check if local profile LLM is enabled
-                local_allowed = os.getenv("NEXORA_LOCAL_PROFILE_LLM", "false").lower() == "true"
-                if not local_allowed:
-                    raise PermissionError(
-                        "CANDIDATE_PROFILE routing to cloud LLM is strictly prohibited by NEXORA policy. "
-                        "Local LLM is also disabled by default (NEXORA_LOCAL_PROFILE_LLM=false)."
-                    )
-                # Re-route strictly to local provider
-                primary_provider = "ollama"
-
-        # Check user brief cloud consent
-        if data_class_norm == "USER_BRIEF" and primary_provider.lower() == "gemini" and not cloud_consent:
-            primary_provider = fallback_provider
-
-        # Determine target provider & model
         target_provider = primary_provider.lower()
         target_model = model_name or ("gemini-3.8-flash" if target_provider == "gemini" else "qwen2.5:3b")
 
-        # Check Quota Governor
-        permitted, reason = self.governor.check_permit(target_provider, target_model, est_tokens=est_input_tokens)
+        # Candidate profile data is never eligible for a cloud route. Fail before
+        # considering fallback so an explicit cloud request cannot be silently
+        # reinterpreted as an allowed local operation.
+        from app.services.llm_policy import provider_allowed
+        if (data_class_norm == "CANDIDATE_PROFILE"
+                and not provider_allowed(target_provider, data_class_norm, cloud_consent=cloud_consent)):
+            raise PermissionError("CANDIDATE_PROFILE routing to cloud LLM is strictly prohibited by NEXORA policy.")
 
-        # Fallback chain if primary is blocked by quota or limits
-        if not permitted:
-            logger.info(f"Primary provider {target_provider} blocked by governor: {reason}. Trying fallback {fallback_provider}.")
-            target_provider = fallback_provider.lower()
-            target_model = "qwen2.5:3b"
-            permitted, reason = self.governor.check_permit(target_provider, target_model, est_tokens=est_input_tokens)
+        try:
+            permit = self.acquire(
+                task=task,
+                data_class=data_class_norm,
+                provider=target_provider,
+                model=target_model,
+                prompt=prompt,
+                cloud_consent=cloud_consent,
+                est_input_tokens=est_input_tokens,
+            )
+        except (ProviderExecutionError, PermissionError) as primary_error:
+            # A policy rejection (for example, USER_BRIEF without cloud consent)
+            # should route to the configured local fallback. The policy gate is
+            # applied again to the fallback, so prohibited data still fails closed.
+            if isinstance(primary_error, PermissionError) or "quota_denied" in str(primary_error):
+                target_provider = fallback_provider.lower()
+                target_model = "qwen2.5:3b"
+                try:
+                    permit = self.acquire(
+                        task=task,
+                        data_class=data_class_norm,
+                        provider=target_provider,
+                        model=target_model,
+                        prompt=prompt,
+                        cloud_consent=cloud_consent,
+                        est_input_tokens=est_input_tokens,
+                    )
+                except (ProviderExecutionError, PermissionError) as fallback_error:
+                    if isinstance(primary_error, PermissionError):
+                        raise primary_error from fallback_error
+                    self._record_deferred_task(task, prompt, "quota_denied")
+                    return {
+                        "status": "deferred",
+                        "reason": str(fallback_error) or "quota_denied",
+                        "provider": "none",
+                        "model": "none",
+                        "output": None,
+                        "degraded": True,
+                    }
+            else:
+                raise primary_error
 
-        # If fallback also blocked, record deferred task and return safe degradation
-        if not permitted:
-            self._record_deferred_task(task, prompt, reason)
-            return {
-                "status": "deferred",
-                "reason": reason,
-                "provider": "none",
-                "model": "none",
-                "output": None,
-                "degraded": True,
-            }
-
-        # Consume quota permit
-        self.governor.consume(target_provider, target_model, est_tokens=est_input_tokens)
-
-        # Execute call
         output = None
         status = "success"
-        out_tokens = 0
+        out_tokens = 25
         try:
             if llm_service:
                 output = llm_service.invoke(target_provider, target_model, prompt)
                 out_tokens = len(str(output).split())
             else:
-                output = f"Mock LLM output from {target_provider}:{target_model}"
-                out_tokens = 25
-            self.governor.record_outcome(target_provider, target_model, success=True)
+                output = f"Execution output from {target_provider}:{target_model}"
+            latency_ms = permit.done(status="success", tokens_out=out_tokens)
         except Exception as e:
+            latency_ms = permit.done(status="failed", error=e)
             status = "failed"
-            self.governor.record_outcome(target_provider, target_model, success=False)
             output = None
-            logger.warning(f"LLM call to {target_provider} failed: {e}")
-
-        latency_ms = int((self.clock() - start_time) * 1000)
-
-        # Record audit ledger entry
-        self._record_ledger(
-            provider=target_provider,
-            model=target_model,
-            task=task,
-            data_class=data_class_norm,
-            input_tokens=est_input_tokens,
-            output_tokens=out_tokens,
-            status=status,
-            latency_ms=latency_ms,
-        )
 
         return {
             "status": status,

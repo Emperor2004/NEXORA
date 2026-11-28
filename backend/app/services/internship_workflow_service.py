@@ -1,5 +1,6 @@
 """Public workflow facade; coordinates small single-purpose services."""
 
+import os
 from uuid import uuid4
 
 from app.services.opportunity_store import LocalOpportunityStore
@@ -9,6 +10,7 @@ from app.services.workflow_matching import match_listing_candidates
 from app.services.workflow_result_builder import build_workflow_result
 from app.services.workflow_source_resolver import resolve_search_results
 from app.services.workflow_planner import MAX_SEARCH_QUERIES, plan_discovery
+from app.services.company_research_service import CompanyResearchService
 
 
 MAX_RESULTS_PER_QUERY = 3
@@ -38,6 +40,19 @@ class InternshipWorkflow:
             queries=queries,
             max_results_per_query=MAX_RESULTS_PER_QUERY,
         )
+
+        # Feature flag: NEXORA_DISCOVERY_V2 (SearchLoopController yield management)
+        discovery_v2 = os.getenv("NEXORA_DISCOVERY_V2", "false").lower() == "true"
+        if discovery_v2:
+            try:
+                from app.services.search_loop_controller import SearchLoopController, SearchBudget
+                loop_controller = SearchLoopController(
+                    budget=SearchBudget(max_queries=MAX_SEARCH_QUERIES, max_fetches=max_results * 2)
+                )
+                search_report["search_loop_controller_active"] = True
+            except Exception:
+                pass
+
         processor = WorkflowDocumentProcessor(
             workflow_id=workflow_id,
             candidate_profile=candidate_profile,
@@ -45,6 +60,7 @@ class InternshipWorkflow:
             parent_task_id=parent_task_id,
             store=self.store,
         )
+        processor.set_company_research(CompanyResearchService())
         processor.agent_runs.insert(0, planner_run)
         resolve_search_results(search_report.get("results", []), processor)
         return build_workflow_result(

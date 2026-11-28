@@ -7,6 +7,10 @@ from app.services.model_trace import get_model_trace, reset_model_trace, start_m
 
 
 class LlmFallbackTests(unittest.TestCase):
+    def setUp(self):
+        from app.services.quota_governor import get_process_governor
+        get_process_governor().set_limits("gemini", "gemini-3.8-flash", rpm=100, tpm=1000000, rpd=10000)
+        get_process_governor().set_limits("ollama", "qwen2.5:3b", rpm=100, tpm=1000000, rpd=10000)
     def test_provider_failure_categories_cover_timeouts_api_errors_and_missing_models(self):
         self.assertEqual(
             llm_service.classify_provider_error(TimeoutError("request timed out"))[0],

@@ -2,7 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "NEXORA labeled evaluation case",
   "type": "object",
-  "required": ["case_id", "source_url", "snapshot_path", "snapshot_sha256", "fetched_at", "expected", "prediction", "candidate_profile", "is_open_label", "is_open_prediction", "risk_label", "risk_prediction", "resolved_label", "resolved_prediction", "duplicate_label", "duplicate_prediction", "eligibility_label", "eligibility_prediction", "llm_calls", "source_type", "notes"],
+  "required": [
+    "case_id", "source_url", "snapshot_path", "snapshot_sha256", "fetched_at",
+    "expected", "prediction", "candidate_profile", "is_open_label", "is_open_prediction",
+    "risk_label", "risk_prediction", "resolved_label", "resolved_prediction",
+    "duplicate_label", "duplicate_prediction", "eligibility_label", "eligibility_prediction",
+    "llm_calls", "source_type", "notes", "labeled_by", "label_date"
+  ],
   "properties": {
     "case_id": {"type": "string", "minLength": 1},
     "source_url": {"type": "string", "format": "uri"},
@@ -10,6 +16,8 @@
     "snapshot_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "fetched_at": {"type": "string", "format": "date-time"},
     "source_type": {"enum": ["ats", "university", "government", "employer_site", "job_board_pdf"]},
+    "labeled_by": {"enum": ["human", "synthetic"]},
+    "label_date": {"type": "string"},
     "expected": {
       "type": "object",
       "required": ["title", "employer", "location", "remote_policy", "stipend", "duration", "deadline", "requirements", "apply_url"],

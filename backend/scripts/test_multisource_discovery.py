@@ -12,12 +12,18 @@ from app.services.verification_service import assess_verification
 def test_all_requested_sources_have_adapters():
     keys = {adapter.key for adapter in SOURCE_ADAPTERS}
     assert keys == {
-        "government", "research", "universities", "company_careers",
-        "internshala", "indeed", "unstop", "naukri", "foundit", "wellfound", "linkedin",
+        "government", "government_news", "public_sector", "research",
+        "research_news", "universities", "company_careers", "ats_boards",
+        "internshala", "indeed", "unstop", "naukri_foundit", "startup_boards",
+        "linkedin",
     }
     queries = build_source_queries("AI internship India")
     assert len(queries) == len(SOURCE_ADAPTERS)
     assert all("AI internship India" in item["query"] for item in queries)
+    assert {item["search_type"] for item in queries} == {"text", "news"}
+    assert source_for_url("https://jobs.lever.co/example/abc") == {
+        "adapter": "lever", "source_type": "ats_job_board", "priority": 2,
+    }
 
 
 def test_platform_and_official_source_classification():

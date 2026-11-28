@@ -1,6 +1,10 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
+import hashlib
 import ipaddress
+import json
+import os
+import re
 import socket
 from io import BytesIO
 from urllib.parse import urljoin, urlparse
@@ -25,6 +29,15 @@ HEADERS = {
 
 def validate_public_url(url: str) -> None:
     """Reject non-HTTP URLs and hostnames resolving to non-public IP addresses."""
+    use_polite_pinning = os.getenv("NEXORA_POLITE_PINNING", "false").lower() == "true"
+    if use_polite_pinning:
+        from app.services.polite_fetcher import resolve_and_validate_ip
+        parsed = urlparse(url)
+        if not parsed.hostname:
+            raise ValueError("URL has no hostname.")
+        resolve_and_validate_ip(parsed.hostname)
+        return
+
     parsed = urlparse(url)
 
     if parsed.scheme not in {"http", "https"}:
@@ -153,9 +166,31 @@ def fetch_document(url: str) -> dict:
         }
 
 
-def extract_html(content: bytes) -> tuple[str, list[dict]]:
-    """Extract readable HTML text and retain heading-based evidence sections."""
+def extract_html(content: bytes) -> tuple[str, list[dict], list[dict]]:
+    """Extract readable HTML text, retain heading-based evidence sections, and capture JSON-LD blocks."""
     soup = BeautifulSoup(content, "html.parser")
+
+    # Collect JSON-LD script blocks before decomposing scripts
+    json_ld_blocks = []
+    for script in soup.find_all("script", type=lambda t: t and "application/ld+json" in t.lower()):
+        raw_text = script.string or script.get_text() or ""
+        if raw_text.strip():
+            try:
+                parsed = json.loads(raw_text)
+                if isinstance(parsed, list):
+                    json_ld_blocks.extend(parsed)
+                elif isinstance(parsed, dict):
+                    json_ld_blocks.append(parsed)
+            except Exception:
+                try:
+                    repaired = re.sub(r",\s*([}\]])", r"\1", raw_text)
+                    parsed = json.loads(repaired)
+                    if isinstance(parsed, list):
+                        json_ld_blocks.extend(parsed)
+                    elif isinstance(parsed, dict):
+                        json_ld_blocks.append(parsed)
+                except Exception:
+                    pass
 
     title = soup.title.get_text(" ", strip=True) if soup.title else ""
 
@@ -215,7 +250,7 @@ def extract_html(content: bytes) -> tuple[str, list[dict]]:
                 "text": section["text"][:3000],
             })
 
-    return full_text, evidence
+    return full_text, evidence, json_ld_blocks
 
 
 def extract_pdf(content: bytes) -> tuple[str, list[dict]]:
@@ -252,6 +287,8 @@ def extract_pdf(content: bytes) -> tuple[str, list[dict]]:
 def extract_document(url: str) -> dict:
     """Fetch a source and return extracted text with evidence locations."""
     fetched = fetch_document(url)
+    content_bytes = fetched.get("content", b"") or b""
+    content_sha256 = hashlib.sha256(content_bytes).hexdigest() if content_bytes else None
 
     result = {
         "requested_url": url,
@@ -263,6 +300,8 @@ def extract_document(url: str) -> dict:
         "extraction_status": "not_attempted",
         "extracted_text": "",
         "evidence": [],
+        "json_ld_blocks": [],
+        "content_sha256": content_sha256,
         "error": fetched.get("error"),
     }
 
@@ -272,8 +311,10 @@ def extract_document(url: str) -> dict:
     try:
         if fetched["document_type"] == "pdf":
             text, evidence = extract_pdf(fetched["content"])
+            result["json_ld_blocks"] = []
         else:
-            text, evidence = extract_html(fetched["content"])
+            text, evidence, json_ld_blocks = extract_html(fetched["content"])
+            result["json_ld_blocks"] = json_ld_blocks
 
         result["extracted_text"] = text
         result["evidence"] = evidence
