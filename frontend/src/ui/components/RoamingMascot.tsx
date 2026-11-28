@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { NexoraMascot, type MascotMood } from './NexoraMascot'
+import { subscribeMascotReaction, type MascotReaction } from './mascotEvents'
 
 const ACTOR_WIDTH = 74
 const ACTOR_HEIGHT = 98
@@ -33,11 +34,12 @@ type PhysicsState = {
   facingLeft: boolean
   squashX: number
   squashY: number
-  // Autonomous behavior state
   action: 'idle' | 'walk'
   targetVx: number
   nextDecisionAt: number
   pauseMood: MascotMood
+  reactionMood: MascotMood | null
+  reactionUntil: number
 }
 
 function getBounds() {
@@ -58,6 +60,40 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function reactionForButtonText(label: string): MascotReaction | null {
+  const text = label.trim().toLowerCase()
+  if (!text) return null
+
+  if (text.includes('run discovery') || text.includes('refresh live') || text.includes('searching')) {
+    return { mood: 'thinking', quip: 'Scouting live sources…', jump: true, durationMs: 2600 }
+  }
+  if (text.includes('start a search') || text.includes('describe what')) {
+    return { mood: 'waving', quip: 'Let’s find a great role!', jump: true, durationMs: 2200 }
+  }
+  if (text.includes('corroborated')) {
+    return { mood: 'happy', quip: 'Verified leads only!', jump: true, durationMs: 2000 }
+  }
+  if (text.includes('needs review')) {
+    return { mood: 'thinking', quip: 'Inspecting flagged roles…', durationMs: 2200 }
+  }
+  if (text.startsWith('all')) {
+    return { mood: 'idle', quip: 'Showing all opportunities!', durationMs: 1800 }
+  }
+  if (text.includes('approve') || text.includes('submit') || text.includes('confirm')) {
+    return { mood: 'happy', quip: 'Decision locked in!', jump: true, durationMs: 2500 }
+  }
+  if (text.includes('prepare') || text.includes('save') || text.includes('track')) {
+    return { mood: 'happy', quip: 'Preparing your next step!', jump: true, durationMs: 2200 }
+  }
+  if (text.includes('dismiss')) {
+    return { mood: 'waving', quip: 'Cleared!', durationMs: 1600 }
+  }
+  if (text.includes('view')) {
+    return { mood: 'waving', quip: 'Opening details!', durationMs: 1600 }
+  }
+  return { mood: 'happy', jump: false, quip: 'On it!', durationMs: 1400 }
+}
+
 type Props = {
   /** External mood signal (e.g., 'thinking' while discovery runs, 'happy' on finish). */
   moodOverride?: MascotMood
@@ -65,8 +101,7 @@ type Props = {
 
 /**
  * Single free-roaming cartoon Nex mascot driven by a 2D physics loop
- * (gravity, floor & wall collisions, bounce restitution, friction,
- * squash-and-stretch, autonomous walking/jumping, and drag-and-throw).
+ * that reacts to button clicks, navigation decisions, and workflow outcomes.
  */
 export function RoamingMascot({ moodOverride }: Props) {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
@@ -98,6 +133,8 @@ export function RoamingMascot({ moodOverride }: Props) {
       targetVx: 0,
       nextDecisionAt: 1200,
       pauseMood: 'idle',
+      reactionMood: null,
+      reactionUntil: 0,
     }
   })())
 
@@ -133,6 +170,32 @@ export function RoamingMascot({ moodOverride }: Props) {
   moodOverrideRef.current = moodOverride
   const quipTimerRef = useRef<number | null>(null)
 
+  const showQuip = (text: string, durationMs = 2200) => {
+    setQuip(text)
+    if (quipTimerRef.current !== null) window.clearTimeout(quipTimerRef.current)
+    quipTimerRef.current = window.setTimeout(() => setQuip(null), durationMs)
+  }
+
+  const applyReaction = (reaction: MascotReaction) => {
+    const p = physRef.current
+    const dur = reaction.durationMs ?? 2200
+    p.reactionMood = reaction.mood
+    p.reactionUntil = performance.now() + dur
+    p.action = 'idle'
+    p.targetVx = 0
+    p.nextDecisionAt = performance.now() + dur
+
+    if (reaction.jump && !reducedMotion && p.grounded) {
+      p.vy = JUMP_IMPULSE * 0.8
+      p.grounded = false
+      p.squashX = 0.85
+      p.squashY = 1.18
+    }
+    if (reaction.quip) {
+      showQuip(reaction.quip, dur)
+    }
+  }
+
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -140,6 +203,35 @@ export function RoamingMascot({ moodOverride }: Props) {
     mq.addEventListener?.('change', onChange)
     return () => mq.removeEventListener?.('change', onChange)
   }, [])
+
+  // Subscribe to explicit decision/workflow reactions and global button clicks
+  useEffect(() => {
+    const unsubscribe = subscribeMascotReaction(applyReaction)
+
+    const onDocumentClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null
+      if (!target || target.closest('.roaming-mascot')) return
+
+      const control = target.closest('button, a.button, [role="button"], nav a') as HTMLElement | null
+      if (!control) return
+
+      const label = control.getAttribute('aria-label') || control.textContent || ''
+      const reaction = reactionForButtonText(label)
+      if (reaction) {
+        // Turn Nex toward the clicked button horizontally
+        const rect = control.getBoundingClientRect()
+        const buttonCenterX = rect.left + rect.width / 2
+        physRef.current.facingLeft = buttonCenterX < physRef.current.x + ACTOR_WIDTH / 2
+        applyReaction(reaction)
+      }
+    }
+
+    document.addEventListener('click', onDocumentClick, true)
+    return () => {
+      unsubscribe()
+      document.removeEventListener('click', onDocumentClick, true)
+    }
+  }, [reducedMotion])
 
   useEffect(() => {
     if (reducedMotion || typeof window === 'undefined') return
@@ -154,12 +246,14 @@ export function RoamingMascot({ moodOverride }: Props) {
       const p = physRef.current
       const bounds = getBounds()
 
+      if (p.reactionMood && now >= p.reactionUntil) {
+        p.reactionMood = null
+      }
+
       if (!dragRef.current.active) {
-        // Autonomous AI decision when grounded
         if (p.grounded && now >= p.nextDecisionAt) {
           const roll = Math.random()
           if (roll < 0.55) {
-            // Walk left or right (bias away from nearby walls)
             const nearLeft = p.x < bounds.minX + 120
             const nearRight = p.x > bounds.maxX - 120
             const goLeft = nearRight ? true : nearLeft ? false : Math.random() < 0.5
@@ -168,7 +262,6 @@ export function RoamingMascot({ moodOverride }: Props) {
             p.facingLeft = goLeft
             p.nextDecisionAt = now + 1400 + Math.random() * 2200
 
-            // Occasional playful hop while starting to walk
             if (Math.random() < 0.35) {
               p.vy = JUMP_IMPULSE * (0.75 + Math.random() * 0.25)
               p.grounded = false
@@ -176,7 +269,6 @@ export function RoamingMascot({ moodOverride }: Props) {
               p.squashY = 1.16
             }
           } else if (roll < 0.72) {
-            // Spontaneous jump in place
             p.action = 'idle'
             p.targetVx = 0
             p.vy = JUMP_IMPULSE
@@ -186,7 +278,6 @@ export function RoamingMascot({ moodOverride }: Props) {
             p.pauseMood = 'happy'
             p.nextDecisionAt = now + 1600 + Math.random() * 1400
           } else {
-            // Pause and look around / wave / think
             p.action = 'idle'
             p.targetVx = 0
             const moods: MascotMood[] = ['idle', 'waving', 'thinking', 'happy']
@@ -195,7 +286,6 @@ export function RoamingMascot({ moodOverride }: Props) {
           }
         }
 
-        // Apply horizontal forces
         if (p.grounded) {
           if (p.action === 'walk') {
             p.vx += (p.targetVx - p.vx) * Math.min(1, 10 * dt)
@@ -204,21 +294,16 @@ export function RoamingMascot({ moodOverride }: Props) {
             if (Math.abs(p.vx) < 2) p.vx = 0
           }
         } else {
-          // Air drag + gentle steering if walking
           p.vx *= Math.max(0, 1 - AIR_DRAG * dt)
           if (p.action === 'walk') {
             p.vx += (p.targetVx - p.vx) * Math.min(1, 2.5 * dt)
           }
         }
 
-        // Apply gravity
         p.vy += GRAVITY * dt
-
-        // Integrate position
         p.x += p.vx * dt
         p.y += p.vy * dt
 
-        // Left / right wall collisions
         if (p.x <= bounds.minX) {
           p.x = bounds.minX
           p.vx = Math.abs(p.vx) * WALL_RESTITUTION
@@ -235,13 +320,11 @@ export function RoamingMascot({ moodOverride }: Props) {
           }
         }
 
-        // Ceiling collision
         if (p.y <= bounds.minY) {
           p.y = bounds.minY
           p.vy = Math.abs(p.vy) * WALL_RESTITUTION
         }
 
-        // Floor collision with bounce + squash & stretch
         if (p.y >= bounds.floorY) {
           p.y = bounds.floorY
           const impactVy = Math.abs(p.vy)
@@ -268,14 +351,14 @@ export function RoamingMascot({ moodOverride }: Props) {
         }
       }
 
-      // Recover squash & stretch smoothly back to (1, 1)
       p.squashX += (1 - p.squashX) * Math.min(1, 12 * dt)
       p.squashY += (1 - p.squashY) * Math.min(1, 12 * dt)
 
-      // Determine active cartoon mood
       let mood: MascotMood = p.pauseMood
       if (!p.grounded) {
         mood = 'airborne'
+      } else if (p.reactionMood) {
+        mood = p.reactionMood
       } else if (Math.abs(p.vx) > 22) {
         mood = 'walking'
       } else if (moodOverrideRef.current && moodOverrideRef.current !== 'idle') {
@@ -300,12 +383,6 @@ export function RoamingMascot({ moodOverride }: Props) {
       if (quipTimerRef.current !== null) window.clearTimeout(quipTimerRef.current)
     }
   }, [reducedMotion])
-
-  const showQuip = (text: string) => {
-    setQuip(text)
-    if (quipTimerRef.current !== null) window.clearTimeout(quipTimerRef.current)
-    quipTimerRef.current = window.setTimeout(() => setQuip(null), 2200)
-  }
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (reducedMotion) return
@@ -367,7 +444,6 @@ export function RoamingMascot({ moodOverride }: Props) {
     const p = physRef.current
 
     if (!d.moved) {
-      // Click-to-jump impulse
       p.vy = JUMP_IMPULSE * 1.05
       p.vx = (Math.random() - 0.5) * 220
       p.grounded = false
@@ -375,7 +451,6 @@ export function RoamingMascot({ moodOverride }: Props) {
       p.squashY = 1.2
       showQuip(QUIPS[Math.floor(Math.random() * QUIPS.length)])
     } else {
-      // Release with throw velocity
       p.vx = d.throwVx
       p.vy = d.throwVy
       p.grounded = false

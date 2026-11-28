@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api-client'
 import type { Application, Opportunity } from '../../types'
+import { emitMascotReaction } from '../components/mascotEvents'
 import { OpportunityList, State, type OpportunityQuery } from '../components/opportunities'
 import { StatCard } from '../components/StatCard'
 
@@ -26,11 +27,20 @@ export function DashboardPage({ opportunities }: { opportunities: OpportunityQue
       }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+      const count = res.opportunities?.length ?? 0
       setLiveStatus(
         res.search_mode === 'offline_cached'
           ? 'Live search unreachable — showing saved opportunities.'
-          : `Live search updated (${res.opportunities?.length ?? 0} found).`,
+          : `Live search updated (${count} found).`,
       )
+      emitMascotReaction(
+        res.search_mode === 'offline_cached'
+          ? { mood: 'thinking', quip: 'Offline — showing saved leads!', durationMs: 2600 }
+          : { mood: 'happy', quip: `Updated! ${count} leads found.`, jump: true, durationMs: 2600 },
+      )
+    },
+    onError: () => {
+      emitMascotReaction({ mood: 'thinking', quip: 'Refresh failed!', durationMs: 2500 })
     },
   })
   const items = opportunities.data?.opportunities || []

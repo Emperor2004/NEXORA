@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api-client'
 import { Layout } from './components/Layout'
+import { emitMascotReaction } from './components/mascotEvents'
 import { useOpportunities } from './components/opportunities'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { ApplicationPreparationPage } from './pages/ApplicationPreparationPage'
@@ -35,12 +36,34 @@ export default function App() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
   })
   const discovery = useMutation({
-    mutationFn: (body: WorkflowForm) =>
-      api<WorkflowResult>('/api/workflow/run', {
+    mutationFn: (body: WorkflowForm) => {
+      emitMascotReaction({
+        mood: 'thinking',
+        quip: 'Searching public sources…',
+        jump: true,
+        durationMs: 3000,
+      })
+      return api<WorkflowResult>('/api/workflow/run', {
         method: 'POST',
         body: JSON.stringify(body),
-      }),
-    onSuccess: () => queryClient.invalidateQueries(),
+      })
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries()
+      const count = res.opportunities?.length ?? 0
+      emitMascotReaction(
+        res.search_mode === 'offline_cached'
+          ? { mood: 'thinking', quip: 'Offline — showing saved leads!', durationMs: 2800 }
+          : { mood: 'happy', quip: `Found ${count} opportunity lead${count === 1 ? '' : 's'}!`, jump: true, durationMs: 2800 },
+      )
+    },
+    onError: () => {
+      emitMascotReaction({
+        mood: 'thinking',
+        quip: 'Search hit a snag — check details.',
+        durationMs: 2800,
+      })
+    },
   })
   const newestSubmission = notifications.data?.notifications.find(
     (item) => item.kind === 'application_submitted',

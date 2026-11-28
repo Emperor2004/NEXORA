@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api-client'
 import type { Application, Opportunity } from '../../types'
+import { emitMascotReaction } from '../components/mascotEvents'
 import {
   humanize,
   OpportunityList,
@@ -37,9 +38,15 @@ export function OpportunitiesPage() {
       queryClient.invalidateQueries({ queryKey: ['opportunities'] })
       if (res.search_mode === 'offline_cached') {
         setLiveStatus('Live search unreachable — showing saved opportunities.')
+        emitMascotReaction({ mood: 'thinking', quip: 'Offline — loaded saved leads!', durationMs: 2600 })
       } else {
-        setLiveStatus(`Live search completed (${res.opportunities?.length ?? 0} found).`)
+        const count = res.opportunities?.length ?? 0
+        setLiveStatus(`Live search completed (${count} found).`)
+        emitMascotReaction({ mood: 'happy', quip: `Fresh search: ${count} found!`, jump: true, durationMs: 2600 })
       }
+    },
+    onError: () => {
+      emitMascotReaction({ mood: 'thinking', quip: 'Live search failed!', durationMs: 2500 })
     },
   })
 
