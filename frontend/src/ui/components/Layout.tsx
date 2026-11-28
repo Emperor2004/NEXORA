@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { getApiBaseUrl } from '../../lib/api-client'
 import type { ApplicationNotification } from '../../types'
+import { NexoraMascot } from './NexoraMascot'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
@@ -35,6 +36,10 @@ export function Layout({
           NEXORA
           <span>FIELD NOTES FOR YOUR NEXT STEP</span>
         </Link>
+
+        <div className="sidebar-mascot">
+          <NexoraMascot size="sm" mood="idle" />
+        </div>
 
         <nav aria-label="Primary">
           {NAV_ITEMS.map((item) => (

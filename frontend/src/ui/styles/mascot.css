@@ -1,0 +1,192 @@
+@layer components {
+  /* ───── Mascot Container ───── */
+  .mascot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .mascot-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* ───── Floating / Bobbing ───── */
+  .mascot-idle .mascot-svg,
+  .mascot-happy .mascot-svg,
+  .mascot-thinking .mascot-svg {
+    animation: mascot-float 3.2s ease-in-out infinite;
+  }
+
+  .mascot-waving .mascot-svg {
+    animation: mascot-float 3.2s ease-in-out infinite;
+  }
+
+  @keyframes mascot-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  /* ───── Glow Pulse ───── */
+  .mascot-glow {
+    animation: mascot-glow-pulse 4s ease-in-out infinite;
+  }
+
+  @keyframes mascot-glow-pulse {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 0.85; transform: scale(1.06); }
+  }
+
+  /* ───── Orbit Ring Rotation ───── */
+  .mascot-orbit {
+    transform-origin: 100px 108px;
+    animation: mascot-orbit-spin 8s linear infinite;
+  }
+
+  @keyframes mascot-orbit-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  /* ───── Antenna Bounce ───── */
+  .mascot-antenna {
+    transform-origin: 100px 48px;
+    animation: mascot-antenna-wobble 2.5s ease-in-out infinite;
+  }
+
+  @keyframes mascot-antenna-wobble {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(5deg); }
+    75% { transform: rotate(-5deg); }
+  }
+
+  /* Antenna tip glow */
+  .mascot-antenna-tip {
+    animation: mascot-tip-glow 2s ease-in-out infinite;
+  }
+
+  @keyframes mascot-tip-glow {
+    0%, 100% { r: 6; opacity: 0.8; }
+    50% { r: 8; opacity: 1; }
+  }
+
+  /* ───── Blinking ───── */
+  .mascot-blink {
+    opacity: 0;
+    animation: mascot-blink 5s ease-in-out infinite;
+  }
+
+  @keyframes mascot-blink {
+    0%, 92%, 100% { opacity: 0; }
+    95%, 97% { opacity: 1; }
+  }
+
+  /* ───── Pupil Drift (looking around) ───── */
+  .mascot-idle .mascot-pupil {
+    animation: mascot-look 6s ease-in-out infinite;
+  }
+
+  @keyframes mascot-look {
+    0%, 35%, 100% { transform: translateX(0); }
+    40%, 55% { transform: translateX(2px); }
+    60%, 80% { transform: translateX(-1px); }
+  }
+
+  /* ───── Thinking Mood — head tilt ───── */
+  .mascot-thinking .mascot-head {
+    animation: mascot-think-tilt 3s ease-in-out infinite;
+  }
+
+  @keyframes mascot-think-tilt {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(4deg) translateY(-2px); }
+  }
+
+  /* ───── Happy Mood — bounce ───── */
+  .mascot-happy .mascot-svg {
+    animation: mascot-happy-bounce 1.6s ease-in-out infinite;
+  }
+
+  @keyframes mascot-happy-bounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    30% { transform: translateY(-10px) scale(1.04); }
+    60% { transform: translateY(-3px) scale(0.98); }
+  }
+
+  /* ───── Waving Arm ───── */
+  .mascot-wave-arm {
+    transform-origin: 148px 108px;
+    animation: mascot-wave 1s ease-in-out infinite;
+  }
+
+  @keyframes mascot-wave {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-15deg); }
+    75% { transform: rotate(15deg); }
+  }
+
+  /* ───── Mouth subtle animation ───── */
+  .mascot-mouth {
+    animation: mascot-mouth-move 4s ease-in-out infinite;
+  }
+
+  @keyframes mascot-mouth-move {
+    0%, 40%, 100% { d: path("M90 113 Q100 119 110 113"); }
+    50%, 70% { d: path("M90 113 Q100 117 110 113"); }
+  }
+
+  /* ───── Sidebar placement ───── */
+  .sidebar-mascot {
+    display: flex;
+    justify-content: center;
+    padding: 1rem 0 0.5rem;
+    opacity: 0.92;
+    transition: opacity var(--duration-normal) var(--ease-out),
+      transform var(--duration-normal) var(--ease-out);
+  }
+
+  .sidebar-mascot:hover {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  /* ───── Hero mascot placement ───── */
+  .hero-mascot {
+    position: relative;
+    z-index: 1;
+    filter: drop-shadow(0 8px 24px rgb(99 102 241 / 0.35));
+    margin-inline-end: 1rem;
+    flex-shrink: 0;
+  }
+
+  /* ───── Respect reduced motion ───── */
+  @media (prefers-reduced-motion: reduce) {
+    .mascot-svg,
+    .mascot-glow,
+    .mascot-orbit,
+    .mascot-antenna,
+    .mascot-antenna-tip,
+    .mascot-blink,
+    .mascot-pupil,
+    .mascot-head,
+    .mascot-mouth,
+    .mascot-wave-arm,
+    .mascot-orb-dot {
+      animation: none !important;
+    }
+  }
+
+  /* ───── Hide hero mascot on mobile (too cramped) ───── */
+  @media (max-width: 720px) {
+    .hero-mascot {
+      display: none;
+    }
+
+    .sidebar-mascot {
+      display: none;
+    }
+  }
+}

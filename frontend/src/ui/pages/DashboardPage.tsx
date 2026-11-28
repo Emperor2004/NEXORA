@@ -4,6 +4,7 @@ import { api } from '../../lib/api-client'
 import type { Application } from '../../types'
 import { OpportunityList, State, type OpportunityQuery } from '../components/opportunities'
 import { StatCard } from '../components/StatCard'
+import { NexoraMascot } from '../components/NexoraMascot'
 
 export function DashboardPage({ opportunities }: { opportunities: OpportunityQuery }) {
   const applications = useQuery({
@@ -30,8 +31,8 @@ export function DashboardPage({ opportunities }: { opportunities: OpportunityQue
             Describe what you’re looking for <span aria-hidden="true">→</span>
           </Link>
         </div>
-        <div className="hero-mark" aria-hidden="true">
-          N<span>↗</span>
+        <div className="hero-mascot" aria-hidden="true">
+          <NexoraMascot size="lg" mood="waving" />
         </div>
       </section>
 
