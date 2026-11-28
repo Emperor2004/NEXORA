@@ -386,6 +386,61 @@
   }
 
   /* ═════════════════════════════════
+     FREE-ROAMING MASCOT OVERLAY
+     ═════════════════════════════════ */
+  .roaming-mascot {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: 40;
+    pointer-events: auto;
+    cursor: pointer;
+    user-select: none;
+    transition-property: transform;
+    transition-timing-function: linear;
+    will-change: transform;
+    filter: drop-shadow(0 8px 18px rgb(49 46 129 / 0.28));
+  }
+
+  .roaming-flip {
+    transition: transform 220ms var(--ease-out);
+  }
+
+  .roaming-flip.is-flipped {
+    transform: scaleX(-1);
+  }
+
+  .roaming-quip {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    margin-block-end: 0.35rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--radius-pill);
+    background: var(--bg-sidebar);
+    color: var(--text-on-dark);
+    border: 1px solid rgb(167 139 250 / 0.45);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
+    animation: m-quip-pop 200ms var(--ease-out);
+  }
+
+  @keyframes m-quip-pop {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(4px) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+  }
+
+  /* ═════════════════════════════════
      RESPECT REDUCED MOTION
      ═════════════════════════════════ */
   @media (prefers-reduced-motion: reduce) {

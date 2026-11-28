@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { getApiBaseUrl } from '../../lib/api-client'
 import type { ApplicationNotification } from '../../types'
 import { NexoraMascot, type MascotMood } from './NexoraMascot'
+import { RoamingMascot } from './RoamingMascot'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
@@ -94,6 +95,8 @@ export function Layout({
 
         {children}
       </main>
+
+      <RoamingMascot moodOverride={mascotMood} />
     </div>
   )
 }
