@@ -11,9 +11,14 @@ frontend/.env.*
 
 # Python environments, bytecode, test and type-check caches
 .venv/
+**/.venv/
 venv/
 **/__pycache__/
 *.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
 .pytest_cache/
 **/.pytest_cache/
 .mypy_cache/
@@ -25,6 +30,7 @@ venv/
 .coverage.*
 coverage.xml
 htmlcov/
+junit*.xml
 
 # Node dependencies and generated frontend/build/test output
 node_modules/
@@ -36,23 +42,36 @@ frontend/.next/
 frontend/out/
 frontend/playwright-report/
 frontend/test-results/
+frontend/storybook-static/
+.eslintcache
 .turbo/
 
 # Runtime discovery, caches, exports, and local database files
 /data/discovery_runs/
+/data/runs/
 /data/cache/
 /data/exports/
 /data/eval/
+/backend/data/runs/
 /backend/data/*.db
 /backend/data/*.sqlite
 /backend/data/*.sqlite3
 /backend/data/*.sqlite3-shm
 /backend/data/*.sqlite3-wal
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
+*.sqlite-shm
+*.sqlite-wal
 *.sqlite3
 *.sqlite3-shm
 *.sqlite3-wal
+
+# Generated evaluation reports/results (keep directory markers)
+/models/evaluations/reports/*.json
+/models/evaluations/reports/*.md
+/models/evaluations/results/*.json
 
 # Downloaded model weights and runtime artifacts; keep directory markers
 /models/artifacts/*
@@ -64,20 +83,28 @@ frontend/test-results/
 *.pth
 *.onnx
 
-# Logs, backups, and transient files
+# Logs, backups, browser driver traces, and transient files
 *.log
 *.bak
 *.orig
+*.tmp
+*~
 logs/
+/backend/logs/
 tmp/
 temp/
 .nexora-dev/
+chromedriver.log
+geckodriver.log
+selenium-debug.log
 
 # Operating system and editor state
 .DS_Store
 Thumbs.db
 Desktop.ini
 .vscode/
+.vs/
 .idea/
+.zed/
 *.swp
 *.swo

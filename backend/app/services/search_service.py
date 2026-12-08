@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 import re
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 

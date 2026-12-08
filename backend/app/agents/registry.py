@@ -9,6 +9,13 @@ _PLANNER_ROUTE = get_model_route("discovery_planner")
 _EXTRACTOR_ROUTE = get_model_route("opportunity_extractor")
 _APPLICATION_PREPARATION_ROUTE = get_model_route("application_preparation")
 _APPLICATION_TRACKING_ROUTE = get_model_route("application_tracking")
+_CANDIDATE_PROFILE_ROUTE = get_model_route("candidate_profile")
+_MULTI_SOURCE_DISCOVERY_ROUTE = get_model_route("multi_source_discovery")
+_SOURCE_RESOLUTION_ROUTE = get_model_route("source_resolution")
+_DOCUMENT_RETRIEVAL_ROUTE = get_model_route("document_retrieval")
+_VERIFICATION_FRAUD_RISK_ROUTE = get_model_route("verification_fraud_risk")
+_ELIGIBILITY_ASSESSMENT_ROUTE = get_model_route("eligibility_assessment")
+_RANKING_RECOMMENDATION_ROUTE = get_model_route("ranking_recommendation")
 
 
 AGENT_PROFILES = {
@@ -114,6 +121,153 @@ AGENT_PROFILES = {
         allowed_providers=(),
         max_output_tokens=None,
         timeout_seconds=_APPLICATION_TRACKING_ROUTE["timeout_seconds"],
+        privacy_classification="candidate_profile",
+    ),
+    "candidate_profile": AgentProfile(
+        name="candidate_profile",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Maintain and validate candidate facts, preferences, and constraints.",
+        system_instructions=(
+            "Keep candidate profile data local-only. Distinguish user-confirmed facts "
+            "from inferred or unverified attributes."
+        ),
+        input_schema="CandidateProfileRequest",
+        output_schema="CandidateProfile",
+        tool_permissions=("candidate_profile_service",),
+        shared_state_reads=("candidate_profile", "verified_candidate_facts"),
+        shared_state_writes=("candidate_profile_ref",),
+        decision_policy=("local_only_privacy", "preserve_unknowns"),
+        model_profile=_CANDIDATE_PROFILE_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_CANDIDATE_PROFILE_ROUTE["timeout_seconds"],
+        privacy_classification="candidate_profile",
+    ),
+    "multi_source_discovery": AgentProfile(
+        name="multi_source_discovery",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Find candidate opportunities through registered source adapters and search tools.",
+        system_instructions=(
+            "Execute bounded queries across registered adapters, respect rate limits, "
+            "and deduplicate discovered URLs."
+        ),
+        input_schema="DiscoveryQueryBatch",
+        output_schema="SearchReport",
+        tool_permissions=("search_service", "source_adapters"),
+        shared_state_reads=("pending_queries", "seen_urls"),
+        shared_state_writes=("round_results", "search_report", "seen_urls"),
+        decision_policy=("respect_rate_limits", "bounded_queries", "deduplicate_urls"),
+        model_profile=_MULTI_SOURCE_DISCOVERY_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_MULTI_SOURCE_DISCOVERY_ROUTE["timeout_seconds"],
+        privacy_classification="public",
+    ),
+    "source_resolution": AgentProfile(
+        name="source_resolution",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Resolve original vacancy URLs, group duplicates, and maintain provenance.",
+        system_instructions=(
+            "Prefer canonical employer or ATS postings over aggregator mirrors and "
+            "preserve source provenance."
+        ),
+        input_schema="SearchResultBatch",
+        output_schema="ResolvedOpportunities",
+        tool_permissions=("workflow_source_resolver", "ats_adapters"),
+        shared_state_reads=("round_results",),
+        shared_state_writes=("resolved_opportunities", "review_queue"),
+        decision_policy=("prefer_primary_source", "preserve_provenance"),
+        model_profile=_SOURCE_RESOLUTION_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_SOURCE_RESOLUTION_ROUTE["timeout_seconds"],
+        privacy_classification="public",
+    ),
+    "document_retrieval": AgentProfile(
+        name="document_retrieval",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Fetch permitted public pages and prepare clean, structured source content.",
+        system_instructions=(
+            "Use polite fetching with SSRF/rebinding defenses, robots.txt compliance, "
+            "and strict size caps. Never bypass login or anti-bot gates."
+        ),
+        input_schema="SourceUrlRequest",
+        output_schema="RetrievedDocument",
+        tool_permissions=("polite_fetcher", "html_pdf_parser"),
+        shared_state_reads=("resolved_opportunities",),
+        shared_state_writes=("retrieved_documents",),
+        decision_policy=("respect_robots_txt", "ssrf_guard", "never_bypass_auth"),
+        model_profile=_DOCUMENT_RETRIEVAL_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_DOCUMENT_RETRIEVAL_ROUTE["timeout_seconds"],
+        privacy_classification="public_source_content",
+    ),
+    "verification_fraud_risk": AgentProfile(
+        name="verification_fraud_risk",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Check employer corroboration and identify evidence-backed risk signals.",
+        system_instructions=(
+            "Report observable verification signals and risk cues without declaring "
+            "authenticity or fraud verdicts."
+        ),
+        input_schema="ExtractedOpportunity",
+        output_schema="VerificationReport",
+        tool_permissions=("verification_signals", "company_research_service"),
+        shared_state_reads=("extracted_opportunities", "retrieved_documents"),
+        shared_state_writes=("verification_reports", "review_queue"),
+        decision_policy=("signals_not_verdicts", "require_corroboration_evidence"),
+        model_profile=_VERIFICATION_FRAUD_RISK_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_VERIFICATION_FRAUD_RISK_ROUTE["timeout_seconds"],
+        privacy_classification="public_source_content",
+    ),
+    "eligibility_assessment": AgentProfile(
+        name="eligibility_assessment",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Compare explicit vacancy requirements with the candidate profile and explain gaps.",
+        system_instructions=(
+            "Use conservative tri-state checks (met, not_met, unknown). Never send "
+            "candidate profile data to cloud providers."
+        ),
+        input_schema="EligibilityAssessmentRequest",
+        output_schema="EligibilityAssessment",
+        tool_permissions=("eligibility_service",),
+        shared_state_reads=("extracted_opportunities", "candidate_profile"),
+        shared_state_writes=("eligibility_assessments",),
+        decision_policy=("tri_state_conservative", "local_only_privacy"),
+        model_profile=_ELIGIBILITY_ASSESSMENT_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_ELIGIBILITY_ASSESSMENT_ROUTE["timeout_seconds"],
+        privacy_classification="candidate_profile",
+    ),
+    "ranking_recommendation": AgentProfile(
+        name="ranking_recommendation",
+        version="1.0.0",
+        lifecycle="integrated",
+        mission="Score and rank opportunities using transparent, configurable factors.",
+        system_instructions=(
+            "Compute explainable multi-factor rankings from verified extraction, "
+            "verification signals, and eligibility assessments."
+        ),
+        input_schema="RankingRequest",
+        output_schema="RankingResult",
+        tool_permissions=("ranking_service",),
+        shared_state_reads=("extracted_opportunities", "verification_reports", "eligibility_assessments"),
+        shared_state_writes=("rankings",),
+        decision_policy=("explainable_weights", "local_only_privacy"),
+        model_profile=_RANKING_RECOMMENDATION_ROUTE["profile"],
+        allowed_providers=(),
+        max_output_tokens=None,
+        timeout_seconds=_RANKING_RECOMMENDATION_ROUTE["timeout_seconds"],
         privacy_classification="candidate_profile",
     ),
 }

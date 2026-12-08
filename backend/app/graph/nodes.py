@@ -35,12 +35,26 @@ def discovery_node(state):
         ),
     )
     if result.status != "succeeded":
-        logger.warning("Discovery planning did not complete: workflow_id=%s", workflow_id)
+        from app.graph.agentic_nodes import _build_fallback_plan
+
+        reason = "; ".join(result.warnings) or result.status
+        logger.warning(
+            "Discovery planning LLM unavailable (%s); using deterministic fallback plan: workflow_id=%s",
+            reason,
+            workflow_id,
+        )
+        plan, _source_queries, _queries, fallback_run = _build_fallback_plan(
+            state["user_request"],
+            workflow_id,
+            reason=reason,
+        )
         return {
             "workflow_id": workflow_id,
-            "error": "; ".join(result.warnings) or result.status,
-            "workflow_status": result.status,
-            "agent_runs": [result.model_dump(mode="json")],
+            "plan": plan,
+            "discovery_plan": plan,
+            "error": "",
+            "workflow_status": "succeeded",
+            "agent_runs": [result.model_dump(mode="json"), fallback_run],
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
 

@@ -20,7 +20,7 @@ NEXORA is a local-first, evidence-gated internship discovery and application int
 
 ## Capabilities
 
-- **Multi-source discovery & cyclic agentic loop**: Bounded LangGraph orchestration (`plan → search → process → reflect → reformulate ↺ search → finalize`) with query reformulation and source coverage across university/research portals, government/NIC portals, ATS boards (Greenhouse, Lever, Ashby, Workable), employer career pages, and public job boards (Internshala, Indeed, Unstop, Naukri/Foundit, Wellfound, LinkedIn).
+- **Multi-source discovery & 12-agent peer-collaborative LangGraph**: Bounded cyclic orchestration (`plan → search → process → reflect → reformulate ↺ search → finalize`) across 12 registered specialist agents (`workflow_supervisor`, `candidate_profile`, `discovery_planner`, `multi_source_discovery`, `source_resolution`, `document_retrieval`, `opportunity_extractor`, `verification_fraud_risk`, `eligibility_assessment`, `ranking_recommendation`, `application_preparation`, `application_tracking`) connected via a typed, privacy-aware peer-to-peer message bus (`agent_bus.py`) with `handoff` and `request_refinement` critiques across university/research portals, government/NIC portals, ATS boards (Greenhouse, Lever, Ashby, Workable), employer career pages, and public job boards (Internshala, Indeed, Unstop, Naukri/Foundit, Wellfound, LinkedIn).
 - **Employer & vacancy cross-check**: Bounded public-search corroboration retaining up to 5 HTTPS leads labeled as unverified search snippets.
 - **Bounded HTML/PDF retrieval & extraction**: Size-capped, IP-pinned fetching, JSON-LD `JobPosting` parsing, regex/DOM heuristics, and evidence validation.
 - **Verification & risk scoring**: Domain alignment, fee-request detection, off-platform push detection (WhatsApp/Telegram), free-email contact flags, deadline freshness, and JSON-LD vs. visible text mismatch checks.
@@ -40,6 +40,7 @@ frontend/
     types.ts                 Shared API & UI TypeScript contracts
     ui/
       App.tsx                Route orchestration & notification polling
+      App.test.tsx           Route navigation, visibility & banner event tests
       styles/                Layered CSS design system (@layer tokens, base, components)
       components/            Layout shell, StatCard, OpportunityList, State views
       pages/                 Dashboard, Discover, Opportunities, Applications,
@@ -55,12 +56,12 @@ backend/
       opportunities.py       Opportunity library & application checklist routes
       applications.py        Tracking, notifications, candidate facts, prep & submit
       system.py              Run reports & live Quota Governor status
-    agents/                  Discovery, extraction, preparation, tracking agents
+    agents/                  12-agent registry (`registry.py`) & specialist agent classes
     graph/                   Cyclic agentic LangGraph (`agentic_nodes.py`, `nodes.py`, `state.py`, `workflow.py`) & application prep graph
-    schemas/                 Pydantic request/response & extraction contracts
-    services/                LLM policy/router/governor, extraction cascade, ATS adapters,
-                             polite fetcher, verification signals, eligibility, ranking,
-                             SQLite store & versioned migrations (003–008)
+    schemas/                 Pydantic request/response, extraction & `AgentPeerMessage` contracts
+    services/                Peer message bus (`agent_bus.py`), LLM policy/router/governor,
+                             extraction cascade, ATS adapters, polite fetcher, verification
+                             signals, eligibility, ranking, SQLite store & migrations (003–008)
 
 models/                      Provider/agent/routing registries, prompts, eval cases
 scripts/                     Setup, dev server launch/stop, model & quality scripts
@@ -185,10 +186,10 @@ All default tests run **offline** using recorded fixtures and fakes without live
 # Full quality gate (backend, frontend build & tests, model config checks)
 .\scripts\quality\run-all-tests.ps1
 
-# Backend unit suite (144 tests)
+# Backend unit, multi-agent simulation & permutation suite (159 tests)
 cd backend; .\.venv\Scripts\python.exe -m unittest discover tests
 
-# Frontend unit tests (9 tests across 5 files) & production build
+# Frontend unit & UI event tests (12 tests across 6 files) & production build
 cd frontend; npm test -- --run; npm run build
 ```
 

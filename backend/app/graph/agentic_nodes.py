@@ -5,6 +5,12 @@ import logging
 import re
 from uuid import uuid4
 
+from app.services.agent_bus import (
+    consume_peer_messages,
+    peek_peer_messages,
+    post_peer_message,
+    summarize_peer_collaboration,
+)
 from app.services.company_research_service import CompanyResearchService
 from app.services.opportunity_store import LocalOpportunityStore
 from app.services.query_reformulator import QueryReformulator
@@ -113,6 +119,19 @@ def plan_node(state):
         if q_text:
             seen_queries.append(q_text)
 
+    peer_messages = post_peer_message(
+        state.get("peer_messages"),
+        workflow_id=workflow_id,
+        sender_agent="discovery_planner",
+        recipient_agent="multi_source_discovery",
+        message_type="handoff",
+        round_number=0,
+        payload={
+            "query_count": len(queries),
+            "keywords": list((plan.get("keywords") or [])[:6]),
+        },
+    )
+
     return {
         "workflow_id": workflow_id,
         "parent_task_id": parent_task_id,
@@ -128,12 +147,22 @@ def plan_node(state):
         "review_queue": [],
         "errors": [],
         "agent_runs": [planner_run],
+        "peer_messages": peer_messages,
+        "refinement_hints": [],
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
 
 
 def search_node(state):
     """Execute one bounded search round over pending_queries and deduplicate URLs."""
+    workflow_id = state.get("workflow_id") or str(uuid4())
+    next_round = (state.get("search_rounds") or 0) + 1
+    _consumed, peer_messages = consume_peer_messages(
+        state.get("peer_messages"),
+        recipient_agent="multi_source_discovery",
+        message_types=("handoff", "request_refinement"),
+    )
+
     pending = state.get("pending_queries") or []
     report = search_internships(
         queries=pending,
@@ -148,11 +177,24 @@ def search_node(state):
             new_results.append(item)
 
     merged_report = _merge_search_reports(state.get("search_report") or {}, report)
+    peer_messages = post_peer_message(
+        peer_messages,
+        workflow_id=workflow_id,
+        sender_agent="multi_source_discovery",
+        recipient_agent="source_resolution",
+        message_type="handoff",
+        round_number=next_round,
+        payload={
+            "new_results_count": len(new_results),
+            "total_unique_results": merged_report.get("total_unique_results", 0),
+        },
+    )
     return {
         "search_report": merged_report,
         "round_results": new_results,
         "seen_urls": list(seen_urls),
-        "search_rounds": (state.get("search_rounds") or 0) + 1,
+        "search_rounds": next_round,
+        "peer_messages": peer_messages,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -161,6 +203,13 @@ def process_node(state):
     """Fetch, cascade-extract, verify, and assess eligibility for new round results."""
     workflow_id = state.get("workflow_id") or str(uuid4())
     parent_task_id = state.get("parent_task_id")
+    current_round = state.get("search_rounds") or 0
+    _consumed, peer_messages = consume_peer_messages(
+        state.get("peer_messages"),
+        recipient_agent="source_resolution",
+        message_types=("handoff",),
+    )
+
     max_results = state.get("max_results", 5)
     existing_opps = list(state.get("extracted_opportunities") or [])
     remaining = max(0, max_results - len(existing_opps))
@@ -168,6 +217,7 @@ def process_node(state):
     if remaining == 0 or not state.get("round_results"):
         return {
             "last_round_new_count": 0,
+            "peer_messages": peer_messages,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -188,6 +238,42 @@ def process_node(state):
     combined_errors = list(state.get("errors") or []) + list(processor.errors)
     combined_review = list(state.get("review_queue") or []) + list(processor.listing_match_review)
 
+    new_ranked_count = sum(bool(item.get("ranking")) for item in new_opps)
+    elevated_risk_count = sum(
+        1
+        for item in new_opps
+        if item.get("verification", {}).get("fraud_risk", {}).get("level") == "elevated_review"
+    )
+    if elevated_risk_count > 0 or new_ranked_count == 0:
+        peer_messages = post_peer_message(
+            peer_messages,
+            workflow_id=workflow_id,
+            sender_agent="verification_fraud_risk",
+            recipient_agent="discovery_planner",
+            message_type="request_refinement",
+            round_number=current_round,
+            payload={
+                "reason": "elevated_risk_or_low_yield",
+                "elevated_risk_count": elevated_risk_count,
+                "new_ranked_count": new_ranked_count,
+                "hints": ["official careers", "direct apply"],
+            },
+        )
+
+    peer_messages = post_peer_message(
+        peer_messages,
+        workflow_id=workflow_id,
+        sender_agent="ranking_recommendation",
+        recipient_agent="workflow_supervisor",
+        message_type="handoff",
+        round_number=current_round,
+        payload={
+            "accepted_count": sum(bool(item.get("ranking")) for item in combined_opps),
+            "round_new_ranked": new_ranked_count,
+        },
+        privacy_classification="candidate_profile",
+    )
+
     return {
         "extracted_opportunities": combined_opps,
         "resolved_opportunities": combined_opps,
@@ -195,13 +281,14 @@ def process_node(state):
         "agent_runs": combined_runs,
         "errors": combined_errors,
         "review_queue": combined_review,
-        "last_round_new_count": sum(bool(item.get("ranking")) for item in new_opps),
+        "peer_messages": peer_messages,
+        "last_round_new_count": new_ranked_count,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
 
 
 def reflect_node(state):
-    """Agentic reflection: evaluate yield, target count, and budgets to decide next step."""
+    """Agentic reflection: evaluate yield, peer critiques, and budgets to decide next step."""
     extracted = state.get("extracted_opportunities") or []
     accepted_count = sum(bool(item.get("ranking")) for item in extracted)
     max_results = state.get("max_results", 5)
@@ -209,6 +296,17 @@ def reflect_node(state):
     max_rounds = state.get("max_rounds") or DEFAULT_MAX_ROUNDS
     last_new = state.get("last_round_new_count") or 0
     low_yield = 0 if last_new > 0 else (state.get("consecutive_low_yield") or 0) + 1
+
+    pending_refinements = peek_peer_messages(
+        state.get("peer_messages"),
+        recipient_agent="discovery_planner",
+        message_types=("request_refinement", "critique"),
+    )
+    hints: list[str] = []
+    for msg in pending_refinements:
+        for hint in msg.get("payload", {}).get("hints", []):
+            if isinstance(hint, str) and hint not in hints:
+                hints.append(hint)
 
     if accepted_count >= max_results:
         action, reason = "finalize", "target_vacancies_reached"
@@ -220,11 +318,12 @@ def reflect_node(state):
         action, reason = "reformulate", "continuing_for_higher_yield"
 
     logger.info(
-        "Agentic reflect: round=%d/%d extracted=%d/%d last_new=%d action=%s reason=%s",
-        rounds, max_rounds, len(extracted), max_results, last_new, action, reason,
+        "Agentic reflect: round=%d/%d extracted=%d/%d last_new=%d action=%s reason=%s peer_refinements=%d",
+        rounds, max_rounds, len(extracted), max_results, last_new, action, reason, len(pending_refinements),
     )
     return {
         "consecutive_low_yield": low_yield,
+        "refinement_hints": hints,
         "next_action": action,
         "stop_reason": reason,
         "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -232,7 +331,15 @@ def reflect_node(state):
 
 
 def reformulate_node(state):
-    """Generate fresh, never-repeated query reformulations when yield is below target."""
+    """Generate fresh, never-repeated query reformulations using peer critique hints."""
+    workflow_id = state.get("workflow_id") or str(uuid4())
+    current_round = state.get("search_rounds") or 0
+    consumed_refinements, peer_messages = consume_peer_messages(
+        state.get("peer_messages"),
+        recipient_agent="discovery_planner",
+        message_types=("request_refinement", "critique"),
+    )
+
     reformulator = QueryReformulator()
     seen_queries = list(state.get("seen_queries") or [])
     for q in seen_queries:
@@ -241,20 +348,42 @@ def reformulate_node(state):
     plan = state.get("discovery_plan") or {}
     keywords = plan.get("keywords") or []
     base_query = " ".join(keywords[:3]) if keywords else state["user_request"]
+    hints = list(state.get("refinement_hints") or [])
+    for msg in consumed_refinements:
+        for hint in msg.get("payload", {}).get("hints", []):
+            if isinstance(hint, str) and hint not in hints:
+                hints.append(hint)
+    if hints:
+        base_query = f"{base_query} {hints[0]}".strip()
+
     variants = reformulator.reformulate(base_query, max_variants=3)
 
     if not variants:
         return {
             "pending_queries": [],
+            "peer_messages": peer_messages,
             "next_action": "finalize",
             "stop_reason": "no_new_query_variants",
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
 
     seen_queries.extend(variants)
+    peer_messages = post_peer_message(
+        peer_messages,
+        workflow_id=workflow_id,
+        sender_agent="discovery_planner",
+        recipient_agent="multi_source_discovery",
+        message_type="handoff",
+        round_number=current_round,
+        payload={
+            "query_count": len(variants),
+            "applied_hints": hints[:2],
+        },
+    )
     return {
         "pending_queries": variants,
         "seen_queries": seen_queries,
+        "peer_messages": peer_messages,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -270,6 +399,12 @@ def route_after_reformulate(state) -> str:
 def finalize_node(state):
     """Rank, verify, persist, and assemble the final WorkflowRunResult."""
     workflow_id = state.get("workflow_id") or str(uuid4())
+    _consumed, peer_messages = consume_peer_messages(
+        state.get("peer_messages"),
+        recipient_agent="workflow_supervisor",
+        message_types=("handoff", "status_update"),
+    )
+
     processor = WorkflowDocumentProcessor(
         workflow_id=workflow_id,
         candidate_profile=state.get("candidate_profile"),
@@ -294,6 +429,7 @@ def finalize_node(state):
         "stop_reason": state.get("stop_reason", "completed"),
         "queries_issued": len(state.get("seen_queries") or []),
     }
+    workflow_result["peer_collaboration"] = summarize_peer_collaboration(peer_messages)
 
     summary = workflow_result.get("summary", {})
     if summary.get("sources_discovered") == 0:
@@ -304,6 +440,7 @@ def finalize_node(state):
     return {
         "workflow_result": workflow_result,
         "workflow_status": workflow_status,
+        "peer_messages": peer_messages,
         "rankings": [
             item.get("ranking", {}) for item in workflow_result.get("opportunities", [])
         ],

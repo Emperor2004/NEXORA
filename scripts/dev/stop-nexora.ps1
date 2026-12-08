@@ -7,7 +7,8 @@ if (-not (Test-Path -LiteralPath $stateFile)) {
     exit 0
 }
 
-$items = @(Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json)
+$parsed = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+$items = if ($parsed -is [System.Array]) { $parsed } else { @($parsed) }
 foreach ($item in $items) {
     if ([int]$item.id -le 0) { continue }
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$([int]$item.id)" -ErrorAction SilentlyContinue

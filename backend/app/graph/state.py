@@ -36,6 +36,8 @@ class NexoraWorkflowState(TypedDict, total=False):
     review_queue: list[dict[str, Any]]
     errors: list[dict[str, Any]]
     agent_runs: list[dict[str, Any]]
+    peer_messages: list[dict[str, Any]]
+    refinement_hints: list[str]
     workflow_result: dict[str, Any]
     workflow_status: str
     created_at: str

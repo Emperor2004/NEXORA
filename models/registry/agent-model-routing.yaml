@@ -25,3 +25,38 @@ routing:
     allowed_providers: []
     max_output_tokens: null
     timeout_seconds: 30
+  candidate_profile:
+    profile: deterministic_orchestration
+    allowed_providers: []
+    max_output_tokens: null
+    timeout_seconds: 30
+  multi_source_discovery:
+    profile: deterministic_orchestration
+    allowed_providers: []
+    max_output_tokens: null
+    timeout_seconds: 120
+  source_resolution:
+    profile: deterministic_orchestration
+    allowed_providers: []
+    max_output_tokens: null
+    timeout_seconds: 60
+  document_retrieval:
+    profile: deterministic_orchestration
+    allowed_providers: []
+    max_output_tokens: null
+    timeout_seconds: 90
+  verification_fraud_risk:
+    profile: deterministic_orchestration
+    allowed_providers: []
+    max_output_tokens: null
+    timeout_seconds: 60
+  eligibility_assessment:
+    profile: deterministic_orchestration
+    allowed_providers: []
+    max_output_tokens: null
+    timeout_seconds: 30
+  ranking_recommendation:
+    profile: deterministic_orchestration
+    allowed_providers: []
+    max_output_tokens: null
+    timeout_seconds: 30

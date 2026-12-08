@@ -32,7 +32,8 @@ def build_workflow_result(plan, source_queries, search_report,
 
     search_mode = "live"
     if not ranked and search_report.get("provider_status") == "offline_or_unreachable":
-        cached = processor.store.list_opportunities(limit=10, offset=0)
+        cached_limit = max(1, min(getattr(processor, "max_results", 10) or 10, 100))
+        cached = processor.store.list_opportunities(limit=cached_limit, offset=0)
         if cached:
             ranked = cached
             search_mode = "offline_cached"

@@ -12,6 +12,9 @@ AgentStatus = Literal[
     "pending", "running", "succeeded", "partial", "needs_review",
     "retryable_failure", "terminal_failure", "skipped",
 ]
+AgentMessageType = Literal[
+    "handoff", "request_refinement", "critique", "corroboration_request", "status_update",
+]
 PrivacyClassification = Literal[
     "public", "public_source_content", "user_provided", "candidate_profile", "sensitive",
 ]
@@ -102,3 +105,21 @@ class WorkflowSupervisorInput(BaseModel):
     candidate_profile: CandidateProfile | None = None
     max_results: int = Field(default=5, ge=1, le=10)
     allow_cloud_processing: bool = False
+
+
+class AgentPeerMessage(BaseModel):
+    """Typed peer-to-peer message exchanged between registered NEXORA agents."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    message_id: str = Field(min_length=1, max_length=100)
+    workflow_id: str = Field(min_length=1, max_length=100)
+    sender_agent: str = Field(min_length=1, max_length=100)
+    recipient_agent: str = Field(min_length=1, max_length=100)
+    message_type: AgentMessageType
+    round_number: int = Field(default=0, ge=0, le=20)
+    payload: dict[str, Any] = Field(default_factory=dict)
+    evidence_reference_ids: list[str] = Field(default_factory=list, max_length=100)
+    privacy_classification: PrivacyClassification = "public"
+    created_at: datetime
+    acknowledged: bool = False
